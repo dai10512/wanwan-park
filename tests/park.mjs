@@ -10,7 +10,14 @@ Math.random=()=>{
 process.on('uncaughtExceptionMonitor',()=>console.error('PARK_SEED='+seed))
 const events={},noop=()=>{},cache={}
 function el(){
- const obj={showModal(){this.open=true},close(){this.open=false},click(){this.onclick?.()},replaceWith:noop,addEventListener:noop,dataset:{},children:[],replaceChildren(){this.children=[]},offsetHeight:240,classList:{add:noop,remove:noop,toggle:noop},style:{},append(a){this.children.push(a)},setAttribute:noop,removeAttribute:noop,before:noop,prepend:noop,getContext:()=>new Proxy({},{get:()=>noop})}
+ const classes=new Set()
+ const classList={
+   add(...names){names.forEach(name=>classes.add(name))},
+   remove(...names){names.forEach(name=>classes.delete(name))},
+   contains(name){return classes.has(name)},
+   toggle(name,on=!classes.has(name)){if(on)classes.add(name);else classes.delete(name)}
+ }
+ const obj={showModal(){this.open=true},close(){this.open=false},click(){this.onclick?.()},replaceWith:noop,addEventListener:noop,dataset:{},children:[],replaceChildren(){this.children=[]},offsetHeight:240,classList,style:{},append(a){this.children.push(a)},setAttribute:noop,removeAttribute:noop,before:noop,prepend:noop,getContext:()=>new Proxy({},{get:()=>noop})}
  return obj
 }
 const select=q=>cache[q]??=el()
@@ -31,6 +38,23 @@ let now=performance.now()
 const run=n=>{for(let i=0;i<n;i++)fake.draw(now+=1000/60)}
 const key=(code,type='keydown')=>{let stopped=false;const e={code,key:code,preventDefault:noop,stopImmediatePropagation(){stopped=true}};if(type==='keydown')events.capture?.forEach(f=>f(e));if(!stopped)events[type].forEach(f=>f(e))}
 run(20)
+if(process.argv.includes('--slow')){
+  // Exercise a low frame rate and one long pause between animation frames.
+  const seconds=n=>{for(let i=0;i<n*20;i++)fake.draw(now+=50)}
+  key('Digit1');seconds(10)
+  assert(!m.walking&&!m.park)
+  key('KeyK')
+  fake.draw(now+=30000)
+  assert.equal(m.state,'swimming')
+  seconds(20)
+  assert.equal(m.state,'finished')
+  key('Escape');seconds(2)
+  key('KeyH');seconds(3)
+  for(let i=0;i<3;i++){key('KeyN');seconds(1.5)}
+  assert(JSON.parse(saved.get('wanwan-park-stickers-v1')).includes('nap'))
+  console.log('20 Hz race, resume and bedtime OK')
+  process.exit(0)
+}
 if(process.argv.includes('--tap')){
   const start=m.stroll.camera.position.x
   const direction=select('[data-move="ArrowRight"]')
@@ -117,7 +141,10 @@ assert(m.walking)
 key('Digit1');run(400)
 assert(!m.walking&&!m.park,'pool by key')
 key('KeyK')
+const requestedKey=m.nextKey
 key('Digit0');key('Digit2')
+assert.equal(m.nextKey,requestedKey)
+assert(select('#keyboard').children[0].children[9].classList.contains('miss'))
 assert.equal(m.state,'swimming','number mistakes must not leave the pool mid-race')
 run(1200)
 assert.equal(m.state,'finished')
