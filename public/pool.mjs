@@ -237,7 +237,8 @@ addEventListener('keydown',event=>{
   hits++
   reward.correct()
   boost=Math.min(4,boost+2)
-  const choices='ABCDEFGHIJKLMNOPQRSTUVWXYZ'.replace(letter,'')
+  // Start on the home row, then open up the whole keyboard once the child warms up.
+  const choices=(hits<8?'ASDFJKL':'ABCDEFGHIJKLMNOPQRSTUVWXYZ').replace(letter,'')
   nextKey=choices[Math.floor(Math.random()*choices.length)]
   state='swimming'
   highlight(nextKey)
