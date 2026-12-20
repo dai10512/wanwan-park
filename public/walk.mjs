@@ -188,10 +188,11 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
     strideTime=0
   }
   let yaw=0,pitch=.39,drag=null,stride=0,jump=2,still=0,love=.01,turn=-Math.PI/2
-  const moves=['KeyB','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyA','KeyD','KeyW','KeyS','KeyQ','KeyE','Space']
+  const moves=['KeyB','KeyN','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyA','KeyD','KeyW','KeyS','KeyQ','KeyE','Space']
   function down(code){
     if(!active||hunt.paused)return
     if(code==='KeyB'){throwBall();return}
+    if(code==='KeyN'){pet=1;love=1.2;reward.happy();return}
     destination=null
     if(code==='Space'&&jump>1) jump=0
     keys.add(code)

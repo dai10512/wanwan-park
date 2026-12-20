@@ -94,8 +94,13 @@ export function treasure({world,oval,mesh,reward}){
     }
     return {id,p,base,obj}
   })
+  function keyed(button,key,text){
+    const cap=document.createElement('kbd')
+    cap.textContent=key
+    button.replaceChildren(cap,' '+text)
+  }
   function refresh(){
-    open.textContent='ずかん  '+found.size+' / '+items.length
+    keyed(open,'Z','ずかん  '+found.size+' / '+items.length)
     grid.replaceChildren()
     for(const [id,icon,name,hint] of items){
       const tile=document.createElement('li')
@@ -108,7 +113,7 @@ export function treasure({world,oval,mesh,reward}){
     for(const prize of prizes)prize.base.visible=!found.has(prize.id)
     document.querySelector('#prize').textContent=found.size===items.length?'おうかんを もらったよ！':'ぜんぶ あつめると おうかんが もらえるよ'
     guide.hidden=prizes.every(p=>found.has(p.id))
-    guide.textContent=target?'さがすのを やめる':'🐾 たからさがし'
+    keyed(guide,'T',target?'さがすのを やめる':'🐾 たからさがし')
     document.body.classList.toggle('guiding',!!target)
     for(const hat of crowns)hat.visible=found.size===items.length
   }
@@ -131,7 +136,7 @@ export function treasure({world,oval,mesh,reward}){
   function cancel(){
     target=null
     document.body.classList.remove('guiding')
-    guide.textContent='🐾 たからさがし'
+    keyed(guide,'T','🐾 たからさがし')
   }
   open.onclick=()=>album.showModal()
   document.querySelector('#closeBook').onclick=()=>album.close()
@@ -142,7 +147,7 @@ export function treasure({world,oval,mesh,reward}){
       if(!nearest||!start(nearest.p))return
       target=nearest
       document.body.classList.add('guiding')
-      guide.textContent='さがすのを やめる'
+      keyed(guide,'T','さがすのを やめる')
       say('↑ を おして ついていこう！')
     }
   }

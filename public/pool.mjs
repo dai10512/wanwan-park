@@ -224,10 +224,35 @@ feed.onclick=()=>{
   reward.correct()
   park.start()
 }
+// Keyboard-only play: every screen can be reached and left with a labelled key.
+const album=document.querySelector('#album'),guide=document.querySelector('#guide')
+const stages={Digit1:'pool',Digit2:'food',Digit3:'walk',Numpad1:'pool',Numpad2:'food',Numpad3:'walk'}
 addEventListener('keydown',event=>{
-  if(stroll.hunt.paused)return
-  if(!walking&&event.code==='Escape'){travel('walk');return}
-  if(walking||park||state==='finished'||state==='busy'||event.ctrlKey||event.metaKey||event.altKey) return
+  if(event.ctrlKey||event.metaKey||event.altKey) return
+  if(stroll.hunt.paused){
+    if(event.code==='KeyZ'){event.preventDefault();album.close()}
+    return
+  }
+  if(stages[event.code]){
+    event.preventDefault()
+    if(!event.repeat)travel(stages[event.code])
+    return
+  }
+  if(!walking&&event.code==='Escape'){event.preventDefault();travel('walk');return}
+  if(walking){
+    if(event.repeat) return
+    if(event.code==='KeyZ'){event.preventDefault();document.querySelector('#book').click()}
+    else if(event.code==='KeyT'&&!guide.hidden){event.preventDefault();guide.click()}
+    return
+  }
+  if(event.code==='Space'||event.code==='Enter'||event.code==='NumpadEnter'){
+    event.preventDefault()
+    if(event.repeat) return
+    if(state==='finished')reset()
+    else if(park)feed.onclick()
+    return
+  }
+  if(park||state==='finished'||state==='busy') return
   const letter=/^Key[A-Z]$/.test(event.code)?event.code.slice(3):event.key.toUpperCase()
   if(!/^[A-Z]$/.test(letter)) return
   event.preventDefault()

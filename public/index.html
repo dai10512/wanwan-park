@@ -87,22 +87,22 @@ article .hit{background:#00865e;box-shadow:0 0 0 .2cqw white}
 .food footer{padding-bottom:5vh}
 </style>
 <link rel="stylesheet" href="./park.css">
-<nav id="modes" aria-label="あそびをえらぶ"><a href="?stage=pool">プール</a><a href="?stage=food">ごはん</a><a href="?stage=walk">おさんぽ</a></nav>
+<nav id="modes" aria-label="あそびをえらぶ"><a href="?stage=pool"><kbd>1</kbd> プール</a><a href="?stage=food"><kbd>2</kbd> ごはん</a><a href="?stage=walk"><kbd>3</kbd> おさんぽ</a></nav>
 <header><section><b>15びょうでゴール！</b><time>0.0 秒</time></section><aside><div></div><i></i><i></i><i></i></aside></header>
-<output hidden></output><footer><button hidden id="feed">おやつを あげる</button><main id="prompt"><span></span><button hidden>もういちど</button></main><nav id="keyboard" aria-label="日本語キーボード"></nav></footer>
+<output hidden></output><footer><button hidden id="feed"><kbd>スペース</kbd> おやつを あげる</button><main id="prompt"><span></span><button hidden><kbd>スペース</kbd> もういちど</button></main><nav id="keyboard" aria-label="日本語キーボード"></nav></footer>
 <button id="sound" aria-label="おと" aria-pressed="true">🔊 おと</button>
 <nav id="walkPad" aria-label="おさんぽのそうさ">
-<p>いぬを なでる ・ じめんで ボール</p>
+<p><kbd>↑↓←→</kbd> あるく ・ <kbd>N</kbd> なでる ・ <kbd>B</kbd> ボール ・ <kbd>スペース</kbd> ジャンプ</p>
 <button data-move="ArrowUp">↑</button><button data-move="ArrowLeft">←</button><button data-move="ArrowDown">↓</button><button data-move="ArrowRight">→</button><button data-move="Space">ジャンプ</button><button data-move="KeyB">ボール</button>
 </nav>
-<button id="back" hidden>おさんぽへ</button>
+<button id="back" hidden><kbd>esc</kbd> で もどる</button>
 <button id="book">ずかん</button>
 <button id="guide">🐾 たからさがし</button>
 <dialog id="album" aria-labelledby="bookTitle">
 <h2 id="bookTitle">おさんぽ ずかん</h2>
 <p id="prize"></p>
 <ul id="stickers"></ul>
-<button id="closeBook">とじる</button>
+<button id="closeBook"><kbd>Z</kbd> とじる</button>
 </dialog>
 <address id="notice" role="status" hidden></address>
 <script type="module" src="./pool.mjs"></script>

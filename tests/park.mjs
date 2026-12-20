@@ -87,6 +87,24 @@ for(const dir of ['ArrowDown','ArrowLeft','ArrowRight','ArrowDown','ArrowRight',
 }
 console.log('walk-in and moving fetch OK')
 
+// Keyboard only: number keys pick a game, Space plays, Esc comes back.
+key('KeyN');run(10)
+key('Digit2');run(400)
+assert(!m.walking&&m.park,'food by key')
+for(let n=0;n<5;n++){key('Space');assert.equal(m.state,'busy');run(180)}
+assert.equal(m.state,'finished')
+key('Space');assert.equal(m.state,'ready')
+key('Escape');run(10)
+assert(m.walking)
+key('Digit1');run(400)
+assert(!m.walking&&!m.park,'pool by key')
+key('KeyK');run(1200)
+assert.equal(m.state,'finished')
+key('Enter');assert.equal(m.state,'ready')
+key('Digit3');run(10)
+assert(m.walking)
+console.log('keyboard only OK')
+
 const hunt=m.stroll.hunt
 assert.equal(JSON.parse(saved.get('wanwan-park-stickers-v1')).length>=3,true)
 const Vec=m.world.position.constructor

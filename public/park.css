@@ -32,3 +32,8 @@
 .guiding #walkPad button[data-move="ArrowUp"]{background:#ffcf42;color:#744213;box-shadow:0 0 0 4px #fff7bd,0 5px 16px #e9aa09}
 .guiding #walkPad p{font-size:0}
 .guiding #walkPad p::after{content:"↑ を おしつづけてね";font-size:15px}
+
+/* Key caps that tell a child which key to press. */
+kbd{display:inline-block;min-width:1.5em;margin-right:.25em;padding:.05em .4em;border-radius:.35em;background:#fff;color:#133e67;border:2px solid #9db7c9;box-shadow:0 2px #9db7c9;font:inherit;font-size:.85em;line-height:1.25;text-align:center}
+#back{height:50px;font-size:19px;padding:0 18px}
+.guiding #walkPad p kbd{display:none}
