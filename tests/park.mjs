@@ -1,5 +1,18 @@
 import {readFileSync} from 'node:fs'
+import {navigation} from '../public/paths.mjs'
+import {Vector3} from '../public/three.mjs'
 import assert from 'node:assert/strict'
+const track=navigation([{x:0,z:0,r:1}])
+const vehicle=new Vector3(20,0,1)
+assert(track.drive(vehicle,.2,.2))
+assert.deepEqual(vehicle,new Vector3(20,0,1.2))
+assert.equal(track.drive(vehicle,.2,0),false)
+assert(track.drive(vehicle,-.2,0))
+vehicle.set(0,0,1)
+assert.equal(track.drive(vehicle,0,-.2),false)
+assert(track.drive(vehicle,.2,-.2))
+assert.deepEqual(vehicle,new Vector3(.2,0,1))
+
 // A failed randomized park can be replayed with PARK_SEED=<number>.
 const seed=Number(process.env.PARK_SEED??Date.now())>>>0
 let randomState=seed
@@ -172,7 +185,8 @@ console.log('nap OK')
 // R starts the RC car: the owner stays put, the car drives off and the dog runs after it.
 const rc=select('#rc'),before=m.stroll.spots
 key('KeyR');run(30)
-assert.equal(rc.textContent,'おわる')
+assert.equal(rc.textContent,'しまう')
+assert.equal(pads[0].disabled,true)
 assert(m.stroll.spots.car,'the car appears beside the owner')
 const carStart=m.stroll.spots.car
 key('ArrowDown');run(150);key('ArrowDown','keyup');run(120)
@@ -181,7 +195,16 @@ assert(driving.owner.distanceTo(before.owner)<.01,'the owner does not walk while
 assert(driving.car.distanceTo(carStart)>2,'the car drives')
 assert(driving.dog.distanceTo(driving.car)<2.2,'the dog chases the car')
 assert(driving.dog.distanceTo(driving.owner)>1.5,'the dog leaves the owner')
-key('KeyR');run(300)
+const rightPad=select('[data-move="ArrowRight"]')
+rightPad.onpointerdown({pointerId:7})
+run(50)
+assert(m.stroll.spots.car.distanceTo(driving.car)>.5)
+rc.click()
+run(60)
+rightPad.onlostpointercapture()
+run(240)
+assert.equal(pads[0].disabled,false)
+assert(m.stroll.spots.owner.distanceTo(before.owner)<.01,'held touch does not move owner after parking')
 assert.equal(rc.textContent,'ラジコン')
 const back=m.stroll.spots
 assert.equal(back.car,null)
