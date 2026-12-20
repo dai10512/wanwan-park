@@ -15,10 +15,74 @@
  #stickers li{min-height:80px}
 }
 
-/* Following the dog to a treasure: one clear instruction instead of the key list. */
-.guiding #walkPad p{font-size:0;background:#ffcf42;color:#744213}
-.guiding #walkPad p::after{content:"↑ を おしつづけてね";font-size:20px}
-.guiding #walkPad p kbd{display:none}
 
 /* Key caps that tell a child which key to press. */
 kbd{display:inline-block;min-width:1.5em;margin-right:.25em;padding:.05em .4em;border-radius:.35em;background:#fff;color:#133e67;border:2px solid #9db7c9;box-shadow:0 2px #9db7c9;font:inherit;font-size:.85em;line-height:1.25;text-align:center}
+
+#bones{white-space:nowrap;padding:6px 10px;border-radius:15px;background:#fff1bf;color:#744b13}
+#bones.bounce{animation:bonepop .35s ease-out}@keyframes bonepop{50%{transform:scale(1.2)}}@media(prefers-reduced-motion:reduce){#bones.bounce{animation:none}}
+
+#bar #dress{display:none}.walking #bar #dress{display:inline-flex}#closet{width:min(92vw,560px);max-height:85vh;overflow:auto;border:5px solid white;border-radius:28px;background:#fffbeb;text-align:center;color:#174467}#closet::backdrop{background:#10395787;backdrop-filter:blur(4px)}#slots{display:flex;justify-content:center;gap:6px}#slots button,#clothes button,#closeCloset{width:auto;height:auto;padding:8px 12px;font-size:16px;letter-spacing:0;border:0;border-radius:12px;background:#e5f3ff;box-shadow:none}#slots [aria-current="true"],#clothes [aria-current="true"]{background:#ffdd6b}#clothes{display:grid;grid-template-columns:repeat(2,1fr);gap:7px;padding:0;list-style:none}#closetView{position:static;width:100%;height:160px;pointer-events:none}#closetMessage{min-height:1.5em}#bones{margin-left:auto}
+
+#closetMessage button{width:auto;height:auto;padding:6px 12px;font-size:16px;margin:3px}
+
+#bar{position:relative;inset:auto;gap:6px}
+.walking #walkPad{flex-basis:auto;padding:0;border:0}
+#bar{max-width:min(96vw,720px);padding:6px 10px}
+#panel{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px}
+.walking #panel{flex-basis:100%;padding-top:4px;border-top:1px solid #d1e0e6}
+#panel button,#panel a{padding-inline:8px;font-size:14px}
+#bar #nap,#directionPad{display:none}
+#directionPad{order:-1}
+.walking #bar #nap{display:flex}
+#panel #modes{grid-column:1/-1;justify-content:center}
+#bar #panel button{justify-content:center}
+.walking #bar::before{content:"↑↓←→ で あるく";position:absolute;bottom:100%;left:50%;transform:translateX(-50%);padding:3px 10px;background:#ffffffed;border-radius:10px;font-size:12px;white-space:nowrap;pointer-events:none}
+@media(pointer:coarse){
+ .walking #bar::before{display:none}
+ .walking #directionPad{display:grid;grid-template-columns:repeat(3,40px);gap:2px}
+ #directionPad button{padding:0;justify-content:center}
+ #directionPad button:first-child{grid-column:2}
+ #directionPad button:nth-child(2){grid-column:1}
+}
+
+#bedtimeHint{flex-basis:100%;margin:0;padding:4px 10px;color:#494577;font-size:16px}
+.bedtime #bar button[data-move="KeyN"]:enabled{background:#ffe3a2;color:#56390b;outline:2px solid #cb963b}
+.bedtime #bar button:disabled{opacity:.6}
+
+.bedtime.walking #bar::before{display:none}
+#bar button:focus-visible,#bar a:focus-visible{outline:3px solid #125983;outline-offset:2px}
+
+#bar #feed[hidden]{display:none}
+#bar #feed,#bar #prompt button{background:#ffdb54;color:#633e0d}
+#bar #prompt{height:auto;flex-basis:100%;flex-wrap:wrap;gap:6px}
+#bar #prompt span{background:none;color:#204965;padding:0}
+#bar #nap em{font-style:normal}
+#bar:has(#feed:not([hidden])) #panel{border-inline-start:1px solid #d1e0e6;padding-inline-start:6px}
+@media(max-width:600px){
+ #bar:has(#feed:not([hidden])) #panel{border:0;padding:0}
+ #panel{row-gap:5px}
+}
+
+#startupError[hidden]{display:none}
+#startupError{
+  position:fixed;inset:0;margin:auto;width:min(90vw,26rem);height:fit-content;
+  display:grid;justify-items:center;gap:14px;border-radius:22px;padding:24px;
+  background:#fffbed;text-align:center;font-size:16px;
+}
+#startupError h1,#startupError p{margin:0}
+#startupError h1{font-size:22px}
+#startupError button{width:auto;height:auto;padding:8px 16px;font-size:16px}
+.load-failed header,.load-failed footer,.load-failed canvas{display:none}
+
+#keyboard .zero{position:relative}
+#keyboard .zero::after{
+  content:"";position:absolute;left:46%;top:14%;height:72%;width:.09em;
+  background:currentColor;transform:rotate(28deg);pointer-events:none
+}
+.walking #bar{max-width:min(96vw,600px)}
+#walkPad button{padding-inline:9px}
+#walkPad #nap[aria-pressed="true"]{background:#e2dbfa;color:#433a77}
+@media(pointer:fine){
+ .guiding #bar::before{content:"↑ を おして ついていこう";background:#fff1be}
+}

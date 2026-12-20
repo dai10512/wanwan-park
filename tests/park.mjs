@@ -1,25 +1,66 @@
 import {readFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
+// A failed randomized park can be replayed with PARK_SEED=<number>.
+const seed=Number(process.env.PARK_SEED??Date.now())>>>0
+let randomState=seed
+Math.random=()=>{
+  randomState=(Math.imul(randomState,1664525)+1013904223)>>>0
+  return randomState/4294967296
+}
+process.on('uncaughtExceptionMonitor',()=>console.error('PARK_SEED='+seed))
 const events={},noop=()=>{},cache={}
 function el(){
- const obj={addEventListener:noop,dataset:{},children:[],replaceChildren(){this.children=[]},offsetHeight:240,classList:{add:noop,remove:noop,toggle:noop},style:{},append(a){this.children.push(a)},setAttribute:noop,removeAttribute:noop,before:noop,prepend:noop,getContext:()=>new Proxy({},{get:()=>noop})}
+ const classes=new Set()
+ const classList={
+   add(...names){names.forEach(name=>classes.add(name))},
+   remove(...names){names.forEach(name=>classes.delete(name))},
+   contains(name){return classes.has(name)},
+   toggle(name,on=!classes.has(name)){if(on)classes.add(name);else classes.delete(name)}
+ }
+ const obj={showModal(){this.open=true},close(){this.open=false},click(){this.onclick?.()},replaceWith:noop,addEventListener:noop,dataset:{},children:[],replaceChildren(){this.children=[]},offsetHeight:240,classList,style:{},append(a){this.children.push(a)},setAttribute:noop,removeAttribute:noop,before:noop,prepend:noop,getContext:()=>new Proxy({},{get:()=>noop})}
  return obj
 }
 const select=q=>cache[q]??=el()
+const pads=['KeyB','KeyN','Space','ArrowUp','ArrowLeft','ArrowDown','ArrowRight'].map(code=>{
+ const pad=select('[data-move="'+code+'"]')
+ pad.dataset.move=code
+ pad.setPointerCapture=noop
+ return pad
+})
 const modes=Array.from({length:3},el),markers=Array.from({length:3},el)
-Object.assign(globalThis,{innerWidth:1280,innerHeight:800,devicePixelRatio:1,window:globalThis,location:{search:''},history:{replaceState:noop},matchMedia:()=>({matches:false}),document:{body:el(),querySelector:select,querySelectorAll:q=>q==='i'?markers:q==='#modes a'?modes:[],createElement:el,addEventListener:noop},addEventListener:(name,f)=>(events[name]??=[]).push(f),fake:{domElement:el(),setPixelRatio:noop,setSize:noop,render(world,cam){world.updateMatrixWorld();cam.updateMatrixWorld()},setAnimationLoop(f){this.draw=f}}})
+Object.assign(globalThis,{innerWidth:1280,innerHeight:800,devicePixelRatio:1,window:globalThis,location:{search:''},history:{replaceState:noop},matchMedia:()=>({matches:false}),document:{body:el(),querySelector:select,querySelectorAll:q=>q==='i'?markers:q==='#modes a'?modes:q==='[data-move]'?pads:[],createElement:el,addEventListener:(name,f,capture)=>{if(capture)(events.capture??=[]).push(f)}},addEventListener:(name,f)=>(events[name]??=[]).push(f),fake:{domElement:el(),setPixelRatio:noop,setSize:noop,render(world,cam){world.updateMatrixWorld();cam.updateMatrixWorld()},setAnimationLoop(f){this.draw=f}}})
 const saved=new Map()
 Object.defineProperty(globalThis,'localStorage',{value:{getItem:k=>saved.get(k),setItem:(k,v)=>saved.set(k,v)}})
 const root='file://'+process.cwd()+'/public/'
-const src=readFileSync('public/pool.mjs','utf8').replaceAll("from './","from '"+root).replace('new T.WebGLRenderer({antialias:true})','fake')+'\nexport {walking,nextKey,state,park,world,stroll}'
+const src=readFileSync('public/pool.mjs','utf8').replaceAll("from './","from '"+root).replaceAll('new T.WebGLRenderer({antialias:true})','fake')+'\nexport {walking,nextKey,state,park,world,stroll}'
 const m=await import('data:text/javascript;base64,'+Buffer.from(src).toString('base64'))
 let now=performance.now()
 const run=n=>{for(let i=0;i<n;i++)fake.draw(now+=1000/60)}
-const key=(code,type='keydown')=>events[type].forEach(f=>f({code,key:code,preventDefault:noop}))
+const key=(code,type='keydown')=>{let stopped=false;const e={code,key:code,preventDefault:noop,stopImmediatePropagation(){stopped=true}};if(type==='keydown')events.capture?.forEach(f=>f(e));if(!stopped)events[type].forEach(f=>f(e))}
 run(20)
+if(process.argv.includes('--slow')){
+  // Exercise a low frame rate and one long pause between animation frames.
+  const seconds=n=>{for(let i=0;i<n*20;i++)fake.draw(now+=50)}
+  key('Digit1');seconds(10)
+  assert(!m.walking&&!m.park)
+  key('KeyK')
+  fake.draw(now+=30000)
+  assert.equal(m.state,'swimming')
+  seconds(20)
+  assert.equal(m.state,'finished')
+  key('Escape');seconds(2)
+  key('KeyH');seconds(3)
+  for(let i=0;i<3;i++){key('KeyN');seconds(1.5)}
+  assert(JSON.parse(saved.get('wanwan-park-stickers-v1')).includes('nap'))
+  console.log('20 Hz race, resume and bedtime OK')
+  process.exit(0)
+}
 if(process.argv.includes('--tap')){
   const start=m.stroll.camera.position.x
-  key('ArrowRight');key('ArrowRight','keyup')
+  const direction=select('[data-move="ArrowRight"]')
+  direction.onpointerdown({pointerId:1})
+  direction.onlostpointercapture()
+  direction.onclick({detail:1})
   run(60)
   const dist=m.stroll.camera.position.x-start
   assert(dist>2&&dist<3)
@@ -54,6 +95,7 @@ const tap=(x,y)=>({pointerId:1,button:0,clientX:x,clientY:y})
 for(const x of [350,890]){
  c.onpointerdown(tap(x,365))
  c.onpointerup(tap(x,365))
+ assert(!m.safeToRefresh(),'no update while fetching')
  assert.equal(select('[data-move="KeyB"]').textContent,'とってきて！')
  run(300)
  assert.equal(select('[data-move="KeyB"]').textContent,'ボール')
@@ -98,27 +140,38 @@ key('Escape');run(10)
 assert(m.walking)
 key('Digit1');run(400)
 assert(!m.walking&&!m.park,'pool by key')
-key('KeyK');run(1200)
+key('KeyK')
+const requestedKey=m.nextKey
+key('Digit0');key('Digit2')
+assert.equal(m.nextKey,requestedKey)
+assert(select('#keyboard').children[0].children[9].classList.contains('miss'))
+assert.equal(m.state,'swimming','number mistakes must not leave the pool mid-race')
+run(1200)
 assert.equal(m.state,'finished')
 key('Enter');assert.equal(m.state,'ready')
 key('Digit3');run(10)
 assert(m.walking)
 console.log('keyboard only OK')
 
-// O puts the dog down for a nap; pressing O again or walking wakes it.
+// Three spaced strokes settle the dog. Walking or H wakes it.
 const nap=select('#nap')
-key('KeyO');run(150)
+key('KeyH');run(150)
 assert.equal(nap.textContent,'おこす')
-key('KeyO');run(30)
+assert(!m.safeToRefresh(),'no update at bedtime')
+key('KeyN');key('KeyN');key('KeyN')
+assert(!JSON.parse(saved.get('wanwan-park-stickers-v1')).includes('nap'))
+run(90);select('[data-move="KeyN"]').onclick();run(90);key('KeyN')
+assert(JSON.parse(saved.get('wanwan-park-stickers-v1')).includes('nap'))
+key('KeyH');run(30)
 assert.equal(nap.textContent,'おひるね')
-key('KeyO');run(120)
+key('KeyH');run(120)
 key('ArrowRight');key('ArrowRight','keyup');run(60)
 assert.equal(nap.textContent,'おひるね')
 console.log('nap OK')
 
 // Colour and name stick between visits; a race time is kept as the best.
 key('KeyC');key('KeyM')
-assert.deepEqual(JSON.parse(saved.get('wanwan-park-dog-v1')),{coat:1,name:1})
+assert(!saved.has('wanwan-park-dog-v1'))
 assert(Number(saved.get('wanwan-park-best-v1'))>0)
 console.log('pet and best OK')
 
@@ -128,6 +181,19 @@ const Vec=m.world.position.constructor
 for(const [x,z] of [[-2.7,-3.6],[7.7,5.5],[-14,-3],[-5,16],[15,16]]){
   hunt.update(1,new Vec(x,0,z),0,true)
 }
-assert.equal(new Set(JSON.parse(saved.get('wanwan-park-stickers-v1'))).size,8)
+assert.equal(new Set(JSON.parse(saved.get('wanwan-park-stickers-v1'))).size,9)
 assert.equal(select('#guide').hidden,true)
 console.log('collection OK')
+
+key('KeyK');assert(select('#closet').open);run(2)
+key('ArrowRight');key('Enter');key('Escape')
+assert(select('#closet').open)
+key('Enter');key('Enter')
+const outfit=()=>JSON.parse(saved.get('wanwan-park-wardrobe-v1'))
+assert.equal(outfit().wearing.head,'redcap')
+key('Enter');assert.equal(outfit().wearing.head,null)
+key('Enter');assert.equal(outfit().wearing.head,'redcap')
+key('KeyK');assert(!select('#closet').open)
+console.log('wardrobe keys OK')
+run(240)
+assert(m.safeToRefresh(),'apply updates after play has settled')

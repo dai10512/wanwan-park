@@ -1,3 +1,4 @@
+import {earn,PAY} from './wallet.mjs'
 import * as T from './three.mjs'
 
 export function cleanup({world,oval,nav,say,reward}){
@@ -20,7 +21,8 @@ export function cleanup({world,oval,nav,say,reward}){
       if(item.age>=90){pile.visible=false;continue}
       if(pos.distanceTo(pile.position)<.9){
         pile.visible=false
-        say('✨ きれいに なったよ！')
+        earn(PAY.poop)
+        say('✨ きれいに なったよ！　🦴+'+PAY.poop)
         reward.correct()
       }else pile.scale.setScalar(Math.min(1,item.age*4,(90-item.age)/2))
     }

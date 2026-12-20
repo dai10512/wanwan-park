@@ -7,7 +7,7 @@ const rows=[
   [['caps',1],['⌥',1],['⌘',1.25],['英数',1.25],['',3.5],['かな',1.25],['⌘',1.25],['fn',1],['←',1],['↑ ↓',1],['→',1]]
 ]
 export function keyboard(board){
-  const letters=new Map()
+  const keys=new Map()
   for(const row of rows){
     const line=document.createElement('article')
     board.append(line)
@@ -20,14 +20,17 @@ export function keyboard(board){
           key.className='modifier'
           key.textContent=label
         }else{
-          key.textContent=label[0]
+          if(label[0]==='0'){
+            const zero=document.createElement('span')
+            zero.className='zero'
+            zero.textContent='0'
+            key.append(zero)
+          }else key.textContent=label[0]
           const kana=document.createElement('small')
           kana.textContent=label[1]
           key.append(kana)
-          if(/^[A-Z]/.test(label)){
-            letters.set(label[0],key)
-            key.className='letter'
-          }
+          if(/^[A-Z0-9]/.test(label))keys.set(label[0],key)
+          if(/^[A-Z]/.test(label))key.className='letter'
         }
         line.append(key)
       }
@@ -41,7 +44,7 @@ export function keyboard(board){
     key.classList.remove('miss','hit')
   }
   function press(letter){
-    const key=letters.get(letter)
+    const key=keys.get(letter)
     if(!key) return false
     const correct=key===active
     clear(key)
@@ -52,7 +55,7 @@ export function keyboard(board){
   }
   function highlight(letter){
     active?.classList.remove('target')
-    active=letters.get(letter)
+    active=keys.get(letter)
     if(active) clear(active)
     else timers.forEach((_,key)=>clear(key))
     active?.classList.add('target')

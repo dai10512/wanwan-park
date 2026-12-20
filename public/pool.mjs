@@ -1,3 +1,5 @@
+import {dress,closet} from './wardrobe.mjs'
+import {earn,PAY,mealPaid,refreshBones} from './wallet.mjs'
 import {crown} from './treasure.mjs'
 import {walk} from './walk.mjs'
 import {rewards} from './rewards.mjs'
@@ -28,12 +30,12 @@ const pet={coat:0,name:0}
 try{Object.assign(pet,JSON.parse(localStorage.getItem('wanwan-park-dog-v1')||'{}'))}catch{}
 const look={coat:new T.MeshStandardMaterial({flatShading:true}),ear:new T.MeshStandardMaterial({flatShading:true})}
 function paint(){
-  const [,coat,ear]=coats[pet.coat%coats.length]
+  const [,coat,ear]=coats[pet.coat]??coats[0]
   look.coat.color.set(coat)
   look.ear.color.set(ear)
 }
 paint()
-const petName=()=>names[pet.name%names.length]
+const petName=()=>names[pet.name]??names[0]
 const cube=new T.BoxGeometry(), sphere=new T.SphereGeometry(1,12,9)
 function box(p,c,x,y,z,w,h,d){
   const o=mesh(p,cube,c,x,y,z)
@@ -45,31 +47,43 @@ function oval(p,c,x,y,z,w,h,d){
   o.scale.set(w,h,d)
   return o
 }
-// Outdoor municipal pool, with tiled deck and three lanes.
-box(scene,0x8be5ed,0,-.98,0,24,.1,12)
+// Deck, lane ropes and finish tiles stay fixed, so they share one draw call.
+const tiles=[]
+function poolTile(color,x,y,z,width,height,depth){
+  tiles.push({color,x,y,z,width,height,depth})
+}
+poolTile(0x8be5ed,0,-.98,0,24,.1,12)
 for(let z of [-4,0,4]){
-  box(scene,blue,0,-.92,z,22,.02,.19)
-  for(let x of [-11,11]) box(scene,blue,x,-.92,z,.18,.02,1.6)
+  poolTile(blue,0,-.92,z,22,.02,.19)
+  for(let x of [-11,11]) poolTile(blue,x,-.92,z,.18,.02,1.6)
 }
 for(let side of [-1,1]){
-  box(scene,white,0,-.35,side*7.5,28,1.2,3)
-  box(scene,white,side*14,-.35,0,4,1.2,20)
-  box(scene,blue,0,.16,side*6,24,.1,.12)
-  for(let x=-12;x<=12;x++) box(scene,0xc0d7dd,x,.255,side*7.5,.025,.01,3)
+  poolTile(white,0,-.35,side*7.5,28,1.2,3)
+  poolTile(white,side*14,-.35,0,4,1.2,20)
+  poolTile(blue,0,.16,side*6,24,.1,.12)
+  for(let x=-12;x<=12;x++) poolTile(0xc0d7dd,x,.255,side*7.5,.025,.01,3)
   for(let i=0;i<80;i++){
-    box(scene,i<8||i>=72||i%6<3?red:white,-11.85+i*.3,.025,side*2,.28,.15,.16)
+    poolTile(i<8||i>=72||i%6<3?red:white,-11.85+i*.3,.025,side*2,.28,.15,.16)
   }
   for(let z of [-4,0,4]){
-    box(scene,0xbacdd9,side*12.55,.5,z,.5,.55,.55)
-    box(scene,blue,side*12.55,.82,z,.86,.14,.86)
+    poolTile(0xbacdd9,side*12.55,.5,z,.5,.55,.55)
+    poolTile(blue,side*12.55,.82,z,.86,.14,.86)
   }
 }
 // Checkered finish painted on the pool floor.
 for(let i=0;i<16;i++){
   for(let j=0;j<2;j++){
-    box(scene,(i+j)%2?blue:white,11.15+j*.25,-.88,-1.875+i*.25,.25,.02,.25)
+    poolTile((i+j)%2?blue:white,11.15+j*.25,-.88,-1.875+i*.25,.25,.02,.25)
   }
 }
+const poolTiles=new T.InstancedMesh(cube,new T.MeshStandardMaterial({flatShading:true}),tiles.length)
+const tileMatrix=new T.Matrix4(),tileColor=new T.Color()
+tiles.forEach(({color,x,y,z,width,height,depth},i)=>{
+  poolTiles.setMatrixAt(i,tileMatrix.makeScale(width,height,depth).setPosition(x,y,z))
+  poolTiles.setColorAt(i,tileColor.set(color))
+})
+scene.add(poolTiles)
+tiles.length=0
 // The tile grid and the moving highlights share pool coordinates.
 const uniforms={clock:{value:0},swimmers:{value:new T.Vector3(-10,-10,-10)}}
 const water=new T.Mesh(new T.PlaneGeometry(24,12),new T.ShaderMaterial({
@@ -146,7 +160,10 @@ function makeDog(lane,coat,ear,collar,world=scene){
     if(o.material===materials.get(fur))o.material=look.coat
     else if(o.material===materials.get(ear))o.material=look.ear
   })
-  if(coat===fur)crown(head,mesh,oval)
+  if(coat===fur){
+    const prizeCrown=crown(head,mesh,oval)
+    dog.userData.outfit=dress({dog,head,prizeCrown},{mesh,oval})
+  }
   const parts={dog,head,legs,eyes,tail,tongue}
   let phase=lane,oops=0
   const animate=(meters,speed,t,dt)=>{
@@ -163,8 +180,9 @@ function makeDog(lane,coat,ear,collar,world=scene){
     tail.rotation.x=.65*Math.sin(phase*1.6)
     legs.forEach((leg,i)=>leg.rotation.z=Math.sin(phase+(i===0||i===3?0:Math.PI))*(speed?1.23:.25))
     foam.forEach((o,i)=>{
-      const u=(t*1.65+i/24)%1
       o.visible=!!speed
+      if(!speed)return
+      const u=(t*1.65+i/24)%1
       o.position.set(.5-u*2,.03+Math.sin(u*Math.PI)*(.12+i%4*.085),(i%2?1:-1)*(.47+u*.49))
       o.scale.setScalar(.105*(1-u))
     })
@@ -179,8 +197,9 @@ const pups=[makeDog(-4,0xffeed1,0xb67046,0x1d9eff),makeDog(4,0x61505a,0x382e3a,0
 let level=1
 let rivals=opponents(level)
 const reward=rewards()
-const button=document.querySelector('#prompt button'), hint=document.querySelector('span')
-const time=document.querySelector('time'), bar=document.querySelector('div')
+refreshBones()
+const button=document.querySelector('#prompt button'), hint=document.querySelector('#prompt span')
+const time=document.querySelector('time'), bar=document.querySelector('aside div')
 let state='ready',elapsed=0,distance=0,boost=0
 const footer=document.querySelector('footer')
 const result=document.querySelector('output')
@@ -191,12 +210,38 @@ const stageNames=['pool','food','walk']
 let park=null,walking=true
 const stroll=walk({box,oval,mesh,makeDog,canvas:renderer.domElement,reward,arrive,view:camera})
 const world=stroll.world
+const wardrobe=closet({render:()=>{
+  const canvas=document.querySelector('#closetView')
+  const previewRenderer=new T.WebGLRenderer({antialias:true})
+  previewRenderer.setPixelRatio(Math.min(devicePixelRatio,1.5))
+  previewRenderer.domElement.id=canvas.id
+  canvas.replaceWith(previewRenderer.domElement)
+  const previewScene=new T.Scene()
+  previewScene.background=new T.Color(0xd9f5ff)
+  previewScene.add(new T.HemisphereLight(0xffffff,0xa4bdd4,2))
+  const previewCamera=new T.PerspectiveCamera(46,440/160,.1,30)
+  const fitPreview=()=>{
+    const {width,height}=previewRenderer.domElement.getBoundingClientRect()
+    if(width<=0||height<=0)return
+    previewRenderer.setSize(width,height,false)
+    previewCamera.aspect=width/height
+    previewCamera.updateProjectionMatrix()
+  }
+  fitPreview()
+  if(globalThis.ResizeObserver)new ResizeObserver(fitPreview).observe(previewRenderer.domElement)
+  const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)')
+  previewCamera.position.set(0,1.8,5)
+  previewCamera.lookAt(0,.5,0)
+  const animate=makeDog(0,fur,0x994320,red,previewScene)
+  const parts=animate(10,0,0,0)
+  return Object.assign(parts.dog.userData.outfit,{draw(t,dt){animate(10,0,t,dt);parts.dog.position.set(0,0,0);parts.dog.rotation.y=reducedMotion.matches?-.6:t*.45;previewRenderer.render(previewScene,previewCamera)}})
+},collect:id=>stroll.hunt.collect(id)})
 world.add(scene)
 const food=garden({box,oval,mesh,makeDog,world})
 const feed=document.querySelector('#feed')
 const raceDog=player(0,0,0,0).dog
 raceDog.visible=false
-const back=document.querySelector('#back')
+
 const camGoal=new T.PerspectiveCamera(52,1,.08,160)
 let initialized=false
 function mark(id){
@@ -211,7 +256,7 @@ function layout(id){
   stroll.show(walking)
   document.body.classList.toggle('walking',walking)
   document.body.classList.toggle('food',!!park)
-  back.hidden=walking
+
   document.querySelector('section b').textContent=park?'おやつを あげよう！':'15びょうでゴール！'
   reset()
 }
@@ -222,7 +267,7 @@ function travel(id){
   mark(id)
 }
 modes.forEach((a,i)=>a.onclick=e=>{e.preventDefault();travel(stageNames[i])})
-back.onclick=()=>travel('walk')
+
 let nextKey='K'
 highlight(nextKey)
 let hits=0
@@ -253,17 +298,13 @@ const album=document.querySelector('#album'),guide=document.querySelector('#guid
 const stages={Digit1:'pool',Digit2:'food',Digit3:'walk',Numpad1:'pool',Numpad2:'food',Numpad3:'walk'}
 addEventListener('keydown',event=>{
   if(event.ctrlKey||event.metaKey||event.altKey) return
-  // 0 turns the sound on and off anywhere; digits never clash with the letters in the race.
-  if(event.code==='Digit0'||event.code==='Numpad0'){
-    event.preventDefault()
-    if(!event.repeat)document.querySelector('#sound').onclick()
-    return
-  }
+  if(wardrobe.open)return
+  if((event.code==='Space'||event.code==='Enter')&&event.target?.matches?.('button:focus-visible,a:focus-visible'))return
   if(stroll.hunt.paused){
     if(event.code==='KeyZ'||event.code==='Space'||event.code==='Enter'){event.preventDefault();album.close()}
     return
   }
-  if(stages[event.code]){
+  if(stages[event.code]&&(walking||park||state!=='swimming')){
     event.preventDefault()
     if(!event.repeat)travel(stages[event.code])
     return
@@ -271,18 +312,10 @@ addEventListener('keydown',event=>{
   if(!walking&&event.code==='Escape'){event.preventDefault();travel('walk');return}
   if(walking){
     if(event.repeat) return
-    if(event.code==='KeyZ'){event.preventDefault();document.querySelector('#book').click()}
-    else if(event.code==='KeyC'||event.code==='KeyM'){
-      event.preventDefault()
-      if(event.code==='KeyC')pet.coat=(pet.coat+1)%coats.length
-      else pet.name=(pet.name+1)%names.length
-      paint()
-      try{localStorage.setItem('wanwan-park-dog-v1',JSON.stringify(pet))}catch{}
-      stroll.hunt.say('🐶 '+petName()+'（'+coats[pet.coat][0]+'）')
-      reward.happy()
-    }
+    if(event.code==='KeyK'){event.preventDefault();document.querySelector('#dress').click()}
+    else if(event.code==='KeyZ'){event.preventDefault();document.querySelector('#book').click()}
     else if(event.code==='KeyT'&&!guide.hidden){event.preventDefault();guide.click()}
-    else if(event.code==='KeyO'){event.preventDefault();document.querySelector('#nap').onclick()}
+    else if(event.code==='KeyH'){event.preventDefault();document.querySelector('#nap').onclick()}
     return
   }
   if(event.code==='Space'||event.code==='Enter'||event.code==='NumpadEnter'){
@@ -293,8 +326,9 @@ addEventListener('keydown',event=>{
     return
   }
   if(park||state==='finished'||state==='busy') return
-  const letter=/^Key[A-Z]$/.test(event.code)?event.code.slice(3):event.key.toUpperCase()
-  if(!/^[A-Z]$/.test(letter)) return
+  const physical=/^(?:Key([A-Z])|(?:Digit|Numpad)([0-9]))$/.exec(event.code)
+  const letter=physical?(physical[1]??physical[2]):event.key.toUpperCase()
+  if(!/^[A-Z0-9]$/.test(letter))return
   event.preventDefault()
   if(event.repeat) return
   if(!press(letter)){player.oops();return}
@@ -330,8 +364,12 @@ function renderStage(goal,head,dt){
   initialized=true
   camera.position.lerp(goal.position,blend)
   camera.quaternion.slerp(goal.quaternion,blend)
-  offset+=((walking?0:footerHeight*.5)-offset)*blend
-  camera.setViewOffset(innerWidth,innerHeight,0,offset,innerWidth,innerHeight)
+  offset+=((footerHeight*.5)-offset)*blend
+  const pixels=Math.round(offset)
+  const current=camera.view
+  if(!current||current.fullWidth!==innerWidth||current.fullHeight!==innerHeight||current.offsetY!==pixels){
+    camera.setViewOffset(innerWidth,innerHeight,0,pixels,innerWidth,innerHeight)
+  }
   renderer.render(world,camera)
   reward.draw(camera,head,dt)
 }
@@ -340,6 +378,7 @@ renderer.setAnimationLoop(now=>{
   const dt=Math.min(.1,Math.max(0,(now-last)/1000)),t=now/1000
   last=now
   uniforms.clock.value=t
+  if(wardrobe.open){wardrobe.draw(t,dt);return}
   if(walking){
     for(const rival of pups)rival(0,0,t,dt)
     if(stroll.hunt.paused)return
@@ -350,7 +389,8 @@ renderer.setAnimationLoop(now=>{
   if(park){
     const {head}=park.draw(t,dt,camGoal)
     const score=hits-(park.elapsed<park.scoreAt?1:0)
-    time.textContent=score+' / '+park.goal+' こ'
+    const counter=score+' / '+park.goal+' こ'
+    if(time.textContent!==counter)time.textContent=counter
     bar.style.transform='scaleX('+score/park.goal+')'
     if(state==='busy'&&park.elapsed>=park.duration){
       if(hits===park.goal){
@@ -360,6 +400,7 @@ renderer.setAnimationLoop(now=>{
         result.textContent='まんぷく！'
         result.hidden=false
         hint.textContent=petName()+'　ごちそうさま！'
+        if(mealPaid()){earn(PAY.meal);hint.textContent+='　🦴+'+PAY.meal}
         feed.hidden=true
         button.hidden=false
       }else{
@@ -387,17 +428,18 @@ renderer.setAnimationLoop(now=>{
       state='finished'
       distance=20
       const rank=place(rivals)
+      earn(PAY.race[rank-1])
       level=Math.max(0,Math.min(3,level+(rank===1?1:rank===3?-1:0)))
       result.textContent=rank+' い！'
       result.hidden=false
       hint.textContent=petName()+(elapsed<=15?'　やったね！ だいせいこう！':'　ゴール！ よくできたね！')
-      hint.textContent+='　'+hits+'もん せいかい'
+      hint.textContent+='　'+hits+'もん せいかい　🦴+'+PAY.race[rank-1]
       // Personal best time, kept between visits.
       let best=Infinity
       try{best=Number(localStorage.getItem('wanwan-park-best-v1'))||Infinity}catch{}
       if(elapsed<best){
         try{localStorage.setItem('wanwan-park-best-v1',String(elapsed))}catch{}
-        if(best<Infinity)result.textContent+='　しんきろく！'
+        if(best<Infinity){result.textContent+='　しんきろく！';earn(PAY.best);hint.textContent+='　🦴+'+PAY.best}
         best=elapsed
       }
       hint.textContent+='　いちばん '+best.toFixed(1)+'びょう'
@@ -405,7 +447,8 @@ renderer.setAnimationLoop(now=>{
       button.hidden=false
     }
   }
-  time.textContent=(Math.ceil(elapsed*10)/10).toFixed(1)+' 秒'
+  const clock=(Math.ceil(elapsed*10)/10).toFixed(1)+' びょう'
+  if(time.textContent!==clock)time.textContent=clock
   bar.style.transform='scaleX('+distance/20+')'
   const swim=state==='swimming'
   const {head}=player(distance,swim?1.12+boost*.68:0,t,dt)
@@ -422,3 +465,7 @@ renderer.setAnimationLoop(now=>{
   camGoal.lookAt(center,.85,-15.1)
   renderStage(camGoal,head,dt)
 })
+
+export function safeToRefresh(){
+  return walking&&stroll.idle
+}
