@@ -83,7 +83,7 @@ export function rewards(){
   function happy(){
     correct()
     const now=performance.now()
-    if(!enabled||now-lastBark<10000)return
+    if(!enabled||now-lastBark<3000)return
     lastBark=now
     play(null)
   }
