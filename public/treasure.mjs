@@ -113,7 +113,7 @@ export function treasure({world,oval,mesh,reward}){
     for(const prize of prizes)prize.base.visible=!found.has(prize.id)
     document.querySelector('#prize').textContent=found.size===items.length?'おうかんを もらったよ！':'ぜんぶ あつめると おうかんが もらえるよ'
     guide.hidden=prizes.every(p=>found.has(p.id))
-    keyed(guide,'T',target?'さがすのを やめる':'🐾 たからさがし')
+    keyed(guide,'T',target?'さがすのを やめる':'たからさがし')
     document.body.classList.toggle('guiding',!!target)
     for(const hat of crowns)hat.visible=found.size===items.length
   }
@@ -136,7 +136,7 @@ export function treasure({world,oval,mesh,reward}){
   function cancel(){
     target=null
     document.body.classList.remove('guiding')
-    keyed(guide,'T','🐾 たからさがし')
+    keyed(guide,'T','たからさがし')
   }
   open.onclick=()=>album.showModal()
   document.querySelector('#closeBook').onclick=()=>album.close()
