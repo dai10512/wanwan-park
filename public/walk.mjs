@@ -4,6 +4,7 @@ import {contact,parkLife} from './park-life.mjs'
 import {treasure} from './treasure.mjs'
 import {navigation,gates} from './paths.mjs'
 import {landmarks} from './landmarks.mjs'
+import {rcCar} from './rc-car.mjs'
 import * as T from './three.mjs'
 
 export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
@@ -156,6 +157,49 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
   ball.visible=false
   const ballShadow=shade(0,0,.24,.18)
   ballShadow.visible=false
+  // Radio-controlled car: the child stays put and drives it, and the dog runs after it.
+  const car=group(world),carBody=rcCar(),carShade=shade(0,0,.62,.9)
+  carBody.scale.setScalar(7.5)
+  car.add(carBody)
+  car.visible=carShade.visible=false
+  const rcButton=document.querySelector('#rc')
+  const rcLabel=rcButton.querySelector?.('em')??rcButton
+  let rc=null,rcBlend=0
+  const cameraFocus=new T.Vector3()
+  function followTo(point){
+    trail.splice(0,trail.length,...nav.route(pup,point))
+    if(!trail.length)trail.push(point.clone())
+  }
+  function setRc(on){
+    if(on===!!rc)return
+    if(on){
+      if(!active||hunt.paused||destination)return
+      wake()
+      hunt.cancel()
+      clearBall()
+      stopMotion()
+      const a=person.rotation.y
+      let spot=null
+      for(const d of [1.7,1.2,-1.4]){
+        const x=pos.x+d*Math.sin(a),z=pos.z+d*Math.cos(a)
+        if(nav.clear(x,z)){spot=[x,z];break}
+      }
+      if(!spot)return
+      rc={speed:0}
+      car.position.set(spot[0],0,spot[1])
+      car.rotation.y=a
+      car.visible=carShade.visible=true
+      followTo(car.position)
+    }else{
+      rc=null
+      car.visible=carShade.visible=false
+      followTo(pos)
+    }
+    rcLabel.textContent=rc?'おわる':'ラジコン'
+    rcButton.setAttribute('aria-pressed',String(!!rc))
+    document.body.classList.toggle('rc',!!rc)
+  }
+  rcButton.onclick=()=>setRc(!rc)
   let destination=null,route=[],toss=null,active=true,blocked=null
   const throwButton=document.querySelector('[data-move="KeyB"]')
   const ballLabel=throwButton.querySelector?.('em')??throwButton
@@ -163,7 +207,7 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
   aim.rotation.x=-Math.PI/2
   aim.visible=false
   function throwBall(point){
-    if(toss||!active||destination)return
+    if(toss||!active||destination||rc)return
     const end=point??nav.throwTo(pos,yaw)
     if(end.distanceTo(pos)<1)return
     hunt.cancel()
@@ -188,6 +232,7 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
     if(!trail.length)trail.push(pos.clone())
   }
   function go(id){
+    setRc(false)
     wake()
     hunt.cancel()
     stopMotion()
@@ -200,7 +245,7 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
   }
   let pet=0,guidePath=[]
   hunt.bind(pos,point=>{
-    if(toss||!active)return false
+    if(toss||!active||rc)return false
     const path=nav.route(pup,point)
     if(!path.length)return false
     wake()
@@ -244,7 +289,7 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
   }
   nap.onclick=()=>{
     if(resting){wake();return}
-    if(!active||hunt.paused||toss||destination)return
+    if(!active||hunt.paused||toss||destination||rc)return
     hunt.cancel()
     stopMotion()
     clearBall()
@@ -268,10 +313,12 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
     strideTime=0
   }
   let yaw=0,pitch=.39,drag=null,stride=0,jump=2,still=0,love=.01,turn=-Math.PI/2
-  const moves=['KeyB','KeyN','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyA','KeyD','KeyW','KeyS','KeyQ','KeyE','Space']
+  const moves=['KeyB','KeyN','KeyR','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyA','KeyD','KeyW','KeyS','KeyQ','KeyE','Space']
   function down(code){
     if(!active||hunt.paused)return
     if(code==='KeyN'){petDog();return}
+    if(code==='KeyR'){setRc(!rc);return}
+    if(rc&&code==='KeyB')return
     if(code!=='KeyQ'&&code!=='KeyE')wake()
     if(code==='KeyB'){throwBall();return}
     destination=null
@@ -309,7 +356,7 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
   }
   canvas.onpointermove=e=>{
     if(!active)return
-    if(!drag&&(toss||destination))return
+    if(!drag&&(toss||destination||rc))return
     if(!drag){
       const point=pick(e)
       canvas.style.cursor=point==='pet'?'pointer':'grab'
@@ -356,7 +403,7 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
   const entrances=Object.entries(gates)
   function draw(t,delta){
     const dt=Math.min(.06,delta)
-    const napUnavailable=!!(toss||destination)
+    const napUnavailable=!!(toss||destination||rc)
     if(nap.disabled!==napUnavailable)nap.disabled=napUnavailable
     yaw+=(held('KeyQ')-held('KeyE'))*dt*2
     const inputX=held('ArrowRight','KeyD')-held('ArrowLeft','KeyA')
@@ -377,6 +424,21 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
       }
     }
     let speed=4.6*glide.length()
+    if(rc){
+      // The car turns toward the pressed direction (relative to the camera) and drives that way.
+      const want=step.lengthSq()>0
+      if(want){
+        const diff=Math.atan2(step.x,step.z)-car.rotation.y
+        car.rotation.y+=Math.atan2(Math.sin(diff),Math.cos(diff))*Math.min(1,dt*7)
+      }
+      rc.speed=T.MathUtils.damp(rc.speed,want?6.5*glide.length():0,want?3:5,dt)
+      const cx=car.position.x+Math.sin(car.rotation.y)*rc.speed*dt
+      const cz=car.position.z+Math.cos(car.rotation.y)*rc.speed*dt
+      if(nav.clear(cx,cz))car.position.set(cx,0,cz)
+      else rc.speed*=-.35
+      step.set(0,0,0)
+      speed=0
+    }
     if(destination){
       speed=8
       const next=route[0]
@@ -390,6 +452,12 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
     }
     const walking=!!step.lengthSq()||!!destination
     if(walking) person.rotation.y=Math.atan2(step.x,step.z)
+    if(rc){
+      const face=Math.atan2(car.position.x-pos.x,car.position.z-pos.z)-person.rotation.y
+      person.rotation.y+=Math.atan2(Math.sin(face),Math.cos(face))*Math.min(1,dt*6)
+    }
+    const leader=rc?car.position:pos
+    const carMoving=!!rc&&Math.abs(rc.speed)>.3
     const tx=pos.x+step.x*dt*speed,tz=pos.z+step.z*dt*speed
     if(nav.clear(tx,tz))pos.set(tx,0,tz)
     else if(Math.abs(tx-pos.x)>.001&&nav.clear(tx,pos.z))pos.x=tx
@@ -413,7 +481,7 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
       clearBall()
     }
     if(!hunt.target&&(!toss||toss.carried)){
-      if(pos.distanceTo(trail.at(-1))>.16)trail.push(pos.clone())
+      if(leader.distanceTo(trail.at(-1))>.16)trail.push(leader.clone())
     }
     if(toss)toss.age+=dt
     if(blocked&&pos.distanceTo(gates[blocked])>1.8)blocked=null
@@ -435,12 +503,12 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
       arm.rotation.x=toss&&s===1&&toss.age<.42?-2.4*(1-toss.age/.42):jump<.62?-1.9:-leg.rotation.x
     }
     still=walking?0:still+dt
-    const gap=pos.distanceTo(pup)
+    const gap=leader.distanceTo(pup)
     let pathLength=pup.distanceTo(trail[0])
     for(let i=1;i<trail.length;i++) pathLength+=trail[i-1].distanceTo(trail[i])
     const searching=!!hunt.target
-    const remaining=searching?pathLength-.75:pathLength-(toss?(toss.carried?1.1:.89):(walking?1.65:1.14))
-    const squat=mess.update(Math.min(delta,.25),pos,pup,turn,active&&!resting&&!destination&&!toss&&!searching&&jump>1&&pet===0)
+    const remaining=searching?pathLength-.75:pathLength-(rc?(carMoving?.85:1.2):toss?(toss.carried?1.1:.89):(walking?1.65:1.14))
+    const squat=mess.update(Math.min(delta,.25),pos,pup,turn,active&&!rc&&!resting&&!destination&&!toss&&!searching&&jump>1&&pet===0)
     const chasing=!squat&&remaining>.001&&(!searching||gap<3.35)
     previousPup.copy(pup)
     if(chasing){
@@ -452,7 +520,7 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
       }
     }
     if(!squat&&!searching&&!toss&&!walking&&gap<.95){
-      const away=heading.subVectors(pup,pos)
+      const away=heading.subVectors(pup,leader)
       if(away.lengthSq()<.001)away.set(1,0,0)
       pup.addScaledVector(away.normalize(),dt*2)
     }
@@ -463,7 +531,7 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
       const angle=Math.atan2(pos.x-pup.x,pos.z-pup.z)
       yaw+=Math.atan2(Math.sin(angle-yaw),Math.cos(angle-yaw))*Math.min(1,dt*3.8)
     }
-    const dir=heading.subVectors(moving?pup:toss&&!toss.carried?toss.end:pos,moving?previousPup:pup)
+    const dir=heading.subVectors(moving?pup:toss&&!toss.carried?toss.end:leader,moving?previousPup:pup)
     const angle=Math.atan2(-dir.z,dir.x)
     if(!squat)turn+=Math.atan2(Math.sin(angle-turn),Math.cos(angle-turn))*Math.min(1,dt*12)
     const {dog,head,eyes,legs,tail,tongue}=dogPose(10,moving?1.65:0,t,dt)
@@ -537,6 +605,12 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
       for(const leg of legs)if(leg.position.x>0)leg.rotation.z+=.6*stretch
     }
     personShade.position.set(pos.x,.04,pos.z)
+    if(rc){
+      carShade.position.set(car.position.x,.04,car.position.z)
+      carShade.rotation.y=car.rotation.y
+      carBody.position.y=carMoving&&!reducedMotion.matches?.012*Math.abs(Math.sin(t*22)):0
+      carBody.rotation.x=-.04*(rc.speed/6.5)
+    }
     dogShade.position.set(pup.x,.04,pup.z)
     dogShade.rotation.y=turn
     if(toss){
@@ -578,8 +652,11 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
       camera.updateProjectionMatrix()
     }
     const radius=Math.max(6.8,5/camera.aspect)
-    camera.position.set(pos.x+radius*Math.sin(yaw)*Math.cos(pitch),1+radius*Math.sin(pitch),pos.z+radius*Math.cos(yaw)*Math.cos(pitch))
-    camera.lookAt(pos.x,1,pos.z)
+    // While driving, the camera glides over to follow the car.
+    rcBlend=T.MathUtils.damp(rcBlend,rc?1:0,4,dt)
+    const focus=cameraFocus.lerpVectors(pos,car.position,rcBlend)
+    camera.position.set(focus.x+radius*Math.sin(yaw)*Math.cos(pitch),1+radius*Math.sin(pitch),focus.z+radius*Math.cos(yaw)*Math.cos(pitch))
+    camera.lookAt(focus.x,1,focus.z)
     if(toss){
       const mid=cameraTarget.lerpVectors(pos,pup,.37)
       const amount=Math.min(1,toss.age*2)
@@ -589,7 +666,7 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
     }
     for(const o of obstacles){
       if(o.g===world)continue
-      const dx=o.x-pos.x,dz=o.z-pos.z
+      const dx=o.x-focus.x,dz=o.z-focus.z
       const depth=dx*Math.sin(yaw)+dz*Math.cos(yaw)
       o.g.visible=!(o.r<1&&depth>0&&depth<radius&&Math.abs(dx*Math.cos(yaw)-dz*Math.sin(yaw))<2.3)
     }
@@ -597,6 +674,7 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
     return {world,camera,head}
   }
   function show(visible){
+    if(!visible)setRc(false)
     aim.visible=false
     hunt.show(visible)
     for(const sign of signs)sign.visible=visible
@@ -611,6 +689,8 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
   }
   return {world,camera,draw,go,show,hunt,
     get destination(){return destination},
-    get idle(){return active&&!resting&&!toss&&!destination&&!drag&&!keys.size&&jump>1&&still>3&&!hunt.target&&!hunt.paused}
+    // Read-only positions for the tests: the owner, the dog and (while driving) the RC car.
+    get spots(){return {owner:pos.clone(),dog:pup.clone(),car:rc?car.position.clone():null}},
+    get idle(){return active&&!rc&&!resting&&!toss&&!destination&&!drag&&!keys.size&&jump>1&&still>3&&!hunt.target&&!hunt.paused}
   }
 }
