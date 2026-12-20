@@ -12,9 +12,7 @@ export function rewards(){
   let audio,master,enabled=true,particles=[],previous=0,queued=false,dirty=false
   try{enabled=localStorage.getItem('dog-sound')!=='off'}catch{}
   function label(){
-    const cap=document.createElement('kbd')
-    cap.textContent='0'
-    sound.replaceChildren(cap,enabled?'🔊 おと':'🔇 おと')
+    sound.textContent=enabled?'🔊 おと':'🔇 おと'
     sound.setAttribute('aria-pressed',String(enabled))
   }
   label()

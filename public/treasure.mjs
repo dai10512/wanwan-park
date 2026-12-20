@@ -1,3 +1,5 @@
+import {headEmpty} from './wardrobe.mjs'
+import {earn,PAY} from './wallet.mjs'
 import * as T from './three.mjs'
 
 const items=[
@@ -8,7 +10,9 @@ const items=[
   ['star','⭐','おほしさま','おくの きの した',15,16],
   ['fetch','🎾','とってきた！','ボールを なげて みよう'],
   ['food','🍖','まんぷく','おやつを 5こ あげよう'],
-  ['pool','🏅','およげた！','プールで ゴールしよう']
+  ['pool','🏅','およげた！','プールで ゴールしよう'],
+  ['fashion','👕','おしゃれ','ふくを かってみよう'],
+  ['nap','🌙','おやすみ','おひるねで 3かい なでよう']
 ]
 const key='wanwan-park-stickers-v1'
 const found=new Set()
@@ -16,6 +20,8 @@ try{
   const saved=JSON.parse(localStorage.getItem(key))
   if(Array.isArray(saved))for(const [id] of items)if(saved.includes(id))found.add(id)
 }catch{}
+const crownItems=items.slice(0,8).map(([id])=>id)
+const crownEarned=()=>crownItems.every(id=>found.has(id))
 const crowns=[]
 export function crown(head,mesh,oval){
   const hat=new T.Group()
@@ -28,7 +34,7 @@ export function crown(head,mesh,oval){
     mesh(hat,new T.ConeGeometry(.14,.24,4),0xffda26,x,.18,z)
     oval(hat,0xff5946,x,.3,z,.041,.041,.041)
   }
-  hat.visible=found.size===items.length
+  hat.visible=crownEarned()&&headEmpty()
   crowns.push(hat)
 }
 
@@ -111,11 +117,11 @@ export function treasure({world,oval,mesh,reward}){
       grid.append(tile)
     }
     for(const prize of prizes)prize.base.visible=!found.has(prize.id)
-    document.querySelector('#prize').textContent=found.size===items.length?'おうかんを もらったよ！':'ぜんぶ あつめると おうかんが もらえるよ'
+    document.querySelector('#prize').textContent=crownEarned()?'おうかんを もらったよ！':'たから5こと ボール・ごはん・プールで おうかん！'
     guide.hidden=prizes.every(p=>found.has(p.id))
     keyed(guide,'T',target?'さがすのを やめる':'たからさがし')
     document.body.classList.toggle('guiding',!!target)
-    for(const hat of crowns)hat.visible=found.size===items.length
+    for(const hat of crowns)hat.visible=crownEarned()&&headEmpty()
   }
   function say(text){
     clearTimeout(timer)
@@ -125,13 +131,15 @@ export function treasure({world,oval,mesh,reward}){
   }
   function collect(id){
     if(found.has(id))return
+    const hadCrown=crownEarned()
     found.add(id)
     try{localStorage.setItem(key,JSON.stringify([...found]))}catch{}
     const [,icon,name]=items.find(i=>i[0]===id)
     if(target?.id===id)target=null
     refresh()
-    say(found.size===items.length?'👑 おうかんを もらったよ！':icon+' '+name+'　＋1')
-    if(found.size===items.length&&id!=='food'&&id!=='pool')reward.finish()
+    const newCrown=!hadCrown&&crownEarned()
+    say(newCrown?'👑 おうかんを もらったよ！':icon+' '+name+'　＋1')
+    if(newCrown&&id!=='food'&&id!=='pool')reward.finish()
   }
   function cancel(){
     target=null
@@ -159,6 +167,8 @@ export function treasure({world,oval,mesh,reward}){
       item.obj.rotation.z=.09*Math.sin(t*3)
       if(canFind&&pos.distanceTo(item.p)<1.35){
         collect(item.id)
+        earn(PAY.treasure)
+        say('✨ たからを みつけた！　🦴+'+PAY.treasure)
         reward.correct()
         return true
       }
@@ -166,6 +176,8 @@ export function treasure({world,oval,mesh,reward}){
     return false
   }
   refresh()
-  return {bind,cancel,update,collect,say,get target(){return target?.p??null},get paused(){return album.open},
+  return {bind,cancel,update,collect,say,get target(){return target?.p??null},get paused(){return album.open||!!document.querySelector('#closet')?.open},
     show(visible){layer.visible=visible;if(!visible)cancel()}}
 }
+
+addEventListener('wardrobechange',()=>{for(const hat of crowns)hat.visible=crownEarned()&&headEmpty()})

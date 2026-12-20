@@ -16,7 +16,7 @@ try{
 }catch{}
 const calm=()=>{
   const body=document.body.classList
-  return body.contains('walking')&&!body.contains('guiding')&&!document.querySelector('#album').open&&document.visibilityState==='visible'
+  return body.contains('walking')&&!body.contains('guiding')&&!body.contains('bedtime')&&!document.querySelector('#album').open&&!document.querySelector('#closet').open&&document.visibilityState==='visible'
 }
 setInterval(async()=>{
   if(!pending){

@@ -1,3 +1,5 @@
+import {dress,closet} from './wardrobe.mjs'
+import {earn,PAY,mealPaid,refreshBones} from './wallet.mjs'
 import {crown} from './treasure.mjs'
 import {walk} from './walk.mjs'
 import {rewards} from './rewards.mjs'
@@ -146,7 +148,7 @@ function makeDog(lane,coat,ear,collar,world=scene){
     if(o.material===materials.get(fur))o.material=look.coat
     else if(o.material===materials.get(ear))o.material=look.ear
   })
-  if(coat===fur)crown(head,mesh,oval)
+  if(coat===fur){crown(head,mesh,oval);dog.userData.outfit=dress({dog,head},{mesh,oval})}
   const parts={dog,head,legs,eyes,tail,tongue}
   let phase=lane,oops=0
   const animate=(meters,speed,t,dt)=>{
@@ -179,6 +181,7 @@ const pups=[makeDog(-4,0xffeed1,0xb67046,0x1d9eff),makeDog(4,0x61505a,0x382e3a,0
 let level=1
 let rivals=opponents(level)
 const reward=rewards()
+refreshBones()
 const button=document.querySelector('#prompt button'), hint=document.querySelector('span')
 const time=document.querySelector('time'), bar=document.querySelector('div')
 let state='ready',elapsed=0,distance=0,boost=0
@@ -191,12 +194,28 @@ const stageNames=['pool','food','walk']
 let park=null,walking=true
 const stroll=walk({box,oval,mesh,makeDog,canvas:renderer.domElement,reward,arrive,view:camera})
 const world=stroll.world
+const wardrobe=closet({render:()=>{
+  const canvas=document.querySelector('#closetView')
+  const previewRenderer=new T.WebGLRenderer({antialias:true})
+  previewRenderer.setSize(440,160)
+  previewRenderer.domElement.id=canvas.id
+  canvas.replaceWith(previewRenderer.domElement)
+  const previewScene=new T.Scene()
+  previewScene.background=new T.Color(0xd9f5ff)
+  previewScene.add(new T.HemisphereLight(0xffffff,0xa4bdd4,2))
+  const previewCamera=new T.PerspectiveCamera(46,440/160,.1,30)
+  previewCamera.position.set(0,1.8,5)
+  previewCamera.lookAt(0,.5,0)
+  const animate=makeDog(0,fur,0x994320,red,previewScene)
+  const parts=animate(10,0,0,0)
+  return Object.assign(parts.dog.userData.outfit,{draw(t,dt){animate(10,0,t,dt);parts.dog.position.set(0,0,0);parts.dog.rotation.y=t*.45;previewRenderer.render(previewScene,previewCamera)}})
+},collect:id=>stroll.hunt.collect(id)})
 world.add(scene)
 const food=garden({box,oval,mesh,makeDog,world})
 const feed=document.querySelector('#feed')
 const raceDog=player(0,0,0,0).dog
 raceDog.visible=false
-const back=document.querySelector('#back')
+
 const camGoal=new T.PerspectiveCamera(52,1,.08,160)
 let initialized=false
 function mark(id){
@@ -211,7 +230,7 @@ function layout(id){
   stroll.show(walking)
   document.body.classList.toggle('walking',walking)
   document.body.classList.toggle('food',!!park)
-  back.hidden=walking
+
   document.querySelector('section b').textContent=park?'おやつを あげよう！':'15びょうでゴール！'
   reset()
 }
@@ -222,7 +241,7 @@ function travel(id){
   mark(id)
 }
 modes.forEach((a,i)=>a.onclick=e=>{e.preventDefault();travel(stageNames[i])})
-back.onclick=()=>travel('walk')
+
 let nextKey='K'
 highlight(nextKey)
 let hits=0
@@ -253,12 +272,7 @@ const album=document.querySelector('#album'),guide=document.querySelector('#guid
 const stages={Digit1:'pool',Digit2:'food',Digit3:'walk',Numpad1:'pool',Numpad2:'food',Numpad3:'walk'}
 addEventListener('keydown',event=>{
   if(event.ctrlKey||event.metaKey||event.altKey) return
-  // 0 turns the sound on and off anywhere; digits never clash with the letters in the race.
-  if(event.code==='Digit0'||event.code==='Numpad0'){
-    event.preventDefault()
-    if(!event.repeat)document.querySelector('#sound').onclick()
-    return
-  }
+  if(wardrobe.open)return
   if(stroll.hunt.paused){
     if(event.code==='KeyZ'||event.code==='Space'||event.code==='Enter'){event.preventDefault();album.close()}
     return
@@ -271,18 +285,10 @@ addEventListener('keydown',event=>{
   if(!walking&&event.code==='Escape'){event.preventDefault();travel('walk');return}
   if(walking){
     if(event.repeat) return
-    if(event.code==='KeyZ'){event.preventDefault();document.querySelector('#book').click()}
-    else if(event.code==='KeyC'||event.code==='KeyM'){
-      event.preventDefault()
-      if(event.code==='KeyC')pet.coat=(pet.coat+1)%coats.length
-      else pet.name=(pet.name+1)%names.length
-      paint()
-      try{localStorage.setItem('wanwan-park-dog-v1',JSON.stringify(pet))}catch{}
-      stroll.hunt.say('🐶 '+petName()+'（'+coats[pet.coat][0]+'）')
-      reward.happy()
-    }
+    if(event.code==='KeyK'){event.preventDefault();document.querySelector('#dress').click()}
+    else if(event.code==='KeyZ'){event.preventDefault();document.querySelector('#book').click()}
     else if(event.code==='KeyT'&&!guide.hidden){event.preventDefault();guide.click()}
-    else if(event.code==='KeyO'){event.preventDefault();document.querySelector('#nap').onclick()}
+    else if(event.code==='KeyH'){event.preventDefault();document.querySelector('#nap').onclick()}
     return
   }
   if(event.code==='Space'||event.code==='Enter'||event.code==='NumpadEnter'){
@@ -330,7 +336,7 @@ function renderStage(goal,head,dt){
   initialized=true
   camera.position.lerp(goal.position,blend)
   camera.quaternion.slerp(goal.quaternion,blend)
-  offset+=((walking?0:footerHeight*.5)-offset)*blend
+  offset+=((footerHeight*.5)-offset)*blend
   camera.setViewOffset(innerWidth,innerHeight,0,offset,innerWidth,innerHeight)
   renderer.render(world,camera)
   reward.draw(camera,head,dt)
@@ -340,6 +346,7 @@ renderer.setAnimationLoop(now=>{
   const dt=Math.min(.1,Math.max(0,(now-last)/1000)),t=now/1000
   last=now
   uniforms.clock.value=t
+  if(wardrobe.open){wardrobe.draw(t,dt);return}
   if(walking){
     for(const rival of pups)rival(0,0,t,dt)
     if(stroll.hunt.paused)return
@@ -360,6 +367,7 @@ renderer.setAnimationLoop(now=>{
         result.textContent='まんぷく！'
         result.hidden=false
         hint.textContent=petName()+'　ごちそうさま！'
+        if(mealPaid()){earn(PAY.meal);hint.textContent+='　🦴+'+PAY.meal}
         feed.hidden=true
         button.hidden=false
       }else{
@@ -387,17 +395,18 @@ renderer.setAnimationLoop(now=>{
       state='finished'
       distance=20
       const rank=place(rivals)
+      earn(PAY.race[rank-1])
       level=Math.max(0,Math.min(3,level+(rank===1?1:rank===3?-1:0)))
       result.textContent=rank+' い！'
       result.hidden=false
       hint.textContent=petName()+(elapsed<=15?'　やったね！ だいせいこう！':'　ゴール！ よくできたね！')
-      hint.textContent+='　'+hits+'もん せいかい'
+      hint.textContent+='　'+hits+'もん せいかい　🦴+'+PAY.race[rank-1]
       // Personal best time, kept between visits.
       let best=Infinity
       try{best=Number(localStorage.getItem('wanwan-park-best-v1'))||Infinity}catch{}
       if(elapsed<best){
         try{localStorage.setItem('wanwan-park-best-v1',String(elapsed))}catch{}
-        if(best<Infinity)result.textContent+='　しんきろく！'
+        if(best<Infinity){result.textContent+='　しんきろく！';earn(PAY.best);hint.textContent+='　🦴+'+PAY.best}
         best=elapsed
       }
       hint.textContent+='　いちばん '+best.toFixed(1)+'びょう'

@@ -9,6 +9,14 @@
 3. CLI 用のログインを用意する（IAM Identity Center か IAM ユーザー）。権限は `AdministratorAccess-Amplify` で足りる
 4. `aws configure sso`（または `aws configure`）で、プロファイルを作る。例：`wanwan`
 
+## 配信用 ZIP を作る
+
+`python3 scripts/package-site.py` で `tmp/wanwan-park.zip` を作れます。AWS の認証は不要です。
+
+## 家族で利用する
+
+Amplify のアクセス制御でアプリ全体または公開ブランチにパスワード保護を設定します。デプロイスクリプトはアップロード前に設定を確認します。初回はアプリとブランチの作成後に止まるので、保護を設定してから再実行してください。
+
 ## 公開する
 
 ```sh
@@ -16,7 +24,7 @@ AWS_PROFILE=wanwan scripts/deploy-amplify.sh
 ```
 
 - 最初の実行で、アプリ `wanwan-park` とブランチ `main` を作る。2回目からは新しい版を上げるだけ
-- 最後に出る `https://main.<アプリID>.amplifyapp.com` が公開の URL
+- 配信ジョブの完了を待ち、パスワードなしのアクセスに HTTP 401 が返ったら家族用 URL を表示する
 - 地域は東京（`ap-northeast-1`）。変えるときは `AWS_REGION` を付ける
 - 版を上げたら `public/version.txt` も書き換える。開いている画面が、おさんぽ中の落ち着いたときに読み直す（公開先では1分おきに確認）
 
