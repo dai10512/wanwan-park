@@ -1,5 +1,18 @@
 import {readFileSync} from 'node:fs'
+import {navigation} from '../public/paths.mjs'
+import {Vector3} from '../public/three.mjs'
 import assert from 'node:assert/strict'
+const track=navigation([{x:0,z:0,r:1}])
+const vehicle=new Vector3(20,0,1)
+assert(track.drive(vehicle,.2,.2))
+assert.deepEqual(vehicle,new Vector3(20,0,1.2))
+assert.equal(track.drive(vehicle,.2,0),false)
+assert(track.drive(vehicle,-.2,0))
+vehicle.set(0,0,1)
+assert.equal(track.drive(vehicle,0,-.2),false)
+assert(track.drive(vehicle,.2,-.2))
+assert.deepEqual(vehicle,new Vector3(.2,0,1))
+
 // A failed randomized park can be replayed with PARK_SEED=<number>.
 const seed=Number(process.env.PARK_SEED??Date.now())>>>0
 let randomState=seed

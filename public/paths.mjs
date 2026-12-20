@@ -6,6 +6,15 @@ export function navigation(obstacles){
     return Math.abs(x)<=20&&Math.abs(z)<=20&&!(Math.abs(x)<13.2&&z< -9)&&
       obstacles.every(o=>(x-o.x)**2+(z-o.z)**2>=o.r**2)
   }
+  // Keep the unobstructed component of a diagonal drive along a fence or trunk.
+  function drive(point,dx,dz){
+    const x=point.x+dx,z=point.z+dz
+    if(clear(x,z))point.set(x,0,z)
+    else if(Math.abs(dx)>.001&&clear(x,point.z))point.x=x
+    else if(Math.abs(dz)>.001&&clear(point.x,z))point.z=z
+    else return false
+    return true
+  }
   function straight(a,b){
     const n=Math.ceil(a.distanceTo(b)*6)
     for(let j=1;j<=n;j++){
@@ -50,5 +59,5 @@ export function navigation(obstacles){
     }
     return best
   }
-  return {route,clear,throwTo}
+  return {route,clear,throwTo,drive}
 }

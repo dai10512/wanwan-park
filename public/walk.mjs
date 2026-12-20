@@ -435,10 +435,10 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
         car.rotation.y+=Math.atan2(Math.sin(diff),Math.cos(diff))*Math.min(1,dt*7)
       }
       rc.speed=T.MathUtils.damp(rc.speed,want?6.5*glide.length():0,want?3:5,dt)
-      const cx=car.position.x+Math.sin(car.rotation.y)*rc.speed*dt
-      const cz=car.position.z+Math.cos(car.rotation.y)*rc.speed*dt
-      if(nav.clear(cx,cz))car.position.set(cx,0,cz)
-      else rc.speed*=-.35
+      const distance=rc.speed*dt
+      if(!nav.drive(car.position,Math.sin(car.rotation.y)*distance,Math.cos(car.rotation.y)*distance)){
+        rc.speed=0
+      }
       step.set(0,0,0)
       speed=0
     }
