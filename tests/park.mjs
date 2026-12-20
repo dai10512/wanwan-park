@@ -169,6 +169,25 @@ key('ArrowRight');key('ArrowRight','keyup');run(60)
 assert.equal(nap.textContent,'おひるね')
 console.log('nap OK')
 
+// R starts the RC car: the owner stays put, the car drives off and the dog runs after it.
+const rc=select('#rc'),before=m.stroll.spots
+key('KeyR');run(30)
+assert.equal(rc.textContent,'おわる')
+assert(m.stroll.spots.car,'the car appears beside the owner')
+const carStart=m.stroll.spots.car
+key('ArrowDown');run(150);key('ArrowDown','keyup');run(120)
+const driving=m.stroll.spots
+assert(driving.owner.distanceTo(before.owner)<.01,'the owner does not walk while driving')
+assert(driving.car.distanceTo(carStart)>2,'the car drives')
+assert(driving.dog.distanceTo(driving.car)<2.2,'the dog chases the car')
+assert(driving.dog.distanceTo(driving.owner)>1.5,'the dog leaves the owner')
+key('KeyR');run(300)
+assert.equal(rc.textContent,'ラジコン')
+const back=m.stroll.spots
+assert.equal(back.car,null)
+assert(back.dog.distanceTo(back.owner)<2.5,'the dog comes back when the car is put away')
+console.log('rc car OK')
+
 // Colour and name stick between visits; a race time is kept as the best.
 key('KeyC');key('KeyM')
 assert(!saved.has('wanwan-park-dog-v1'))

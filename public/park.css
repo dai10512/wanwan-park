@@ -32,9 +32,9 @@ kbd{display:inline-block;min-width:1.5em;margin-right:.25em;padding:.05em .4em;b
 #panel{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px}
 .walking #panel{flex-basis:100%;padding-top:4px;border-top:1px solid #d1e0e6}
 #panel button,#panel a{padding-inline:8px;font-size:14px}
-#bar #nap,#directionPad{display:none}
+#bar #nap,#bar #rc,#directionPad{display:none}
 #directionPad{order:-1}
-.walking #bar #nap{display:flex}
+.walking #bar #nap,.walking #bar #rc{display:flex}
 #panel #modes{grid-column:1/-1;justify-content:center}
 #bar #panel button{justify-content:center}
 .walking #bar::before{content:"↑↓←→ で あるく";position:absolute;bottom:100%;left:50%;transform:translateX(-50%);padding:3px 10px;background:#ffffffed;border-radius:10px;font-size:12px;white-space:nowrap;pointer-events:none}
@@ -57,7 +57,7 @@ kbd{display:inline-block;min-width:1.5em;margin-right:.25em;padding:.05em .4em;b
 #bar #feed,#bar #prompt button{background:#ffdb54;color:#633e0d}
 #bar #prompt{height:auto;flex-basis:100%;flex-wrap:wrap;gap:6px}
 #bar #prompt span{background:none;color:#204965;padding:0}
-#bar #nap em{font-style:normal}
+#bar #nap em,#bar #rc em{font-style:normal}
 #bar:has(#feed:not([hidden])) #panel{border-inline-start:1px solid #d1e0e6;padding-inline-start:6px}
 @media(max-width:600px){
  #bar:has(#feed:not([hidden])) #panel{border:0;padding:0}
@@ -83,6 +83,8 @@ kbd{display:inline-block;min-width:1.5em;margin-right:.25em;padding:.05em .4em;b
 .walking #bar{max-width:min(96vw,600px)}
 #walkPad button{padding-inline:9px}
 #walkPad #nap[aria-pressed="true"]{background:#e2dbfa;color:#433a77}
+#walkPad #rc[aria-pressed="true"]{background:#d6f0dc;color:#1f5130}
+.rc.walking #bar::before{content:"↑↓←→ で ラジコンを うごかす"}
 @media(pointer:fine){
  .guiding #bar::before{content:"↑ を おして ついていこう";background:#fff1be}
 }
