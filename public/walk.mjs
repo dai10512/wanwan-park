@@ -164,6 +164,8 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
   car.visible=carShade.visible=false
   const rcButton=document.querySelector('#rc')
   const rcLabel=rcButton.querySelector?.('em')??rcButton
+  // The car's top speed is a little faster than the dog's chase, so the dog has to keep running.
+  const CAR_SPEED=7.15,CHASE_SPEED=6.4
   let rc=null,rcBlend=0
   const cameraFocus=new T.Vector3()
   function followTo(point){
@@ -434,7 +436,7 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
         const diff=Math.atan2(step.x,step.z)-car.rotation.y
         car.rotation.y+=Math.atan2(Math.sin(diff),Math.cos(diff))*Math.min(1,dt*7)
       }
-      rc.speed=T.MathUtils.damp(rc.speed,want?6.5*glide.length():0,want?3:5,dt)
+      rc.speed=T.MathUtils.damp(rc.speed,want?CAR_SPEED*glide.length():0,want?3:5,dt)
       const distance=rc.speed*dt
       if(!nav.drive(car.position,Math.sin(car.rotation.y)*distance,Math.cos(car.rotation.y)*distance)){
         rc.speed=0
@@ -515,7 +517,7 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
     const chasing=!squat&&remaining>.001&&(!searching||gap<3.35)
     previousPup.copy(pup)
     if(chasing){
-      let left=Math.min(remaining,dt*(searching?5.4:toss?8.2:Math.min(11,3.6+pathLength)))
+      let left=Math.min(remaining,dt*(searching?5.4:toss?8.2:Math.min(carMoving?CHASE_SPEED:11,3.6+pathLength)))
       while(left>0&&trail.length){
         const next=trail[0],dist=next.distanceTo(pup)
         if(dist<=left){pup.copy(next);left-=dist;trail.shift()}
@@ -612,7 +614,7 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
       carShade.position.set(car.position.x,.04,car.position.z)
       carShade.rotation.y=car.rotation.y
       carBody.position.y=carMoving&&!reducedMotion.matches?.012*Math.abs(Math.sin(t*22)):0
-      carBody.rotation.x=-.04*(rc.speed/6.5)
+      carBody.rotation.x=-.04*(rc.speed/CAR_SPEED)
     }
     dogShade.position.set(pup.x,.04,pup.z)
     dogShade.rotation.y=turn
