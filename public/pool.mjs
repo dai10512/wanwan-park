@@ -9,7 +9,8 @@ const scene=new T.Group(),camera=new T.PerspectiveCamera(52,1,.08,160)
 scene.position.set(0,.65,-15.1)
 scene.scale.set(.8,.65,.68)
 const renderer=new T.WebGLRenderer({antialias:true})
-renderer.setPixelRatio(Math.min(devicePixelRatio,2))
+// 1.5 keeps edges crisp on Retina screens while drawing about half the pixels of 2.
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5))
 document.body.prepend(renderer.domElement)
 const white=0xfff9ed, blue=0x126ca7, red=0xff5042, fur=0xe48a33, dark=0x352126
 const materials=new Map()
@@ -277,6 +278,11 @@ resize()
 addEventListener('resize',resize)
 const initial=new URLSearchParams(location.search).get('stage')
 travel(names.includes(initial)?initial:'walk')
+// Build every shader now so the first ball, heart or food stage does not freeze a frame.
+renderer.compile?.(world,camera)
+// Reading offsetHeight every frame forces a layout; keep the last size instead.
+let footerHeight=footer.offsetHeight
+if(globalThis.ResizeObserver)new ResizeObserver(()=>footerHeight=footer.offsetHeight).observe(footer)
 let last=performance.now()
 document.addEventListener('visibilitychange',()=>last=performance.now())
 let offset=0
@@ -285,13 +291,14 @@ function renderStage(goal,head,dt){
   initialized=true
   camera.position.lerp(goal.position,blend)
   camera.quaternion.slerp(goal.quaternion,blend)
-  offset+=((walking?0:footer.offsetHeight*.5)-offset)*blend
+  offset+=((walking?0:footerHeight*.5)-offset)*blend
   camera.setViewOffset(innerWidth,innerHeight,0,offset,innerWidth,innerHeight)
   renderer.render(world,camera)
   reward.draw(camera,head,dt)
 }
 renderer.setAnimationLoop(now=>{
-  const dt=Math.max(0,(now-last)/1000),t=now/1000
+  // A long pause (busy tab, sleep) should not teleport dogs or skip the race.
+  const dt=Math.min(.1,Math.max(0,(now-last)/1000)),t=now/1000
   last=now
   uniforms.clock.value=t
   if(walking){

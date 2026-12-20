@@ -9,7 +9,7 @@ export function rewards(){
   const ctx=layer.getContext('2d')
   const reduced=matchMedia('(prefers-reduced-motion: reduce)')
   const colors=['#ffda32','#ff7077','#50eec4','#fff4a9','#b99aff']
-  let audio,master,enabled=true,particles=[],previous=0,queued=false
+  let audio,master,enabled=true,particles=[],previous=0,queued=false,dirty=false
   try{enabled=localStorage.getItem('dog-sound')!=='off'}catch{}
   function label(){
     sound.textContent=enabled?'🔊 おと':'🔇 おと'
@@ -116,6 +116,9 @@ export function rewards(){
           life:.64,age:0,size:Math.min(17,r*.24),color:i%2?'#ffbe19':'#fff27a'})
       }
     }
+    // Nothing to draw: leave the transparent layer alone instead of clearing it every frame.
+    if(!particles.length&&!dirty) return
+    dirty=particles.length>0
     ctx.clearRect(0,0,innerWidth,innerHeight)
     particles=particles.filter(p=>{
       p.age+=dt

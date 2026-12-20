@@ -428,8 +428,10 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
     heart.position.set(pup.x,2.45-love*.68,pup.z)
     heart.rotation.y=yaw
     heart.scale.setScalar(Math.min(1,love*3))
-    camera.aspect=innerWidth/innerHeight
-    camera.updateProjectionMatrix()
+    if(camera.aspect!==innerWidth/innerHeight){
+      camera.aspect=innerWidth/innerHeight
+      camera.updateProjectionMatrix()
+    }
     const radius=Math.max(6.8,5/camera.aspect)
     camera.position.set(pos.x+radius*Math.sin(yaw)*Math.cos(pitch),1+radius*Math.sin(pitch),pos.z+radius*Math.cos(yaw)*Math.cos(pitch))
     camera.lookAt(pos.x,1,pos.z)
