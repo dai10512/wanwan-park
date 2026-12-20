@@ -2,6 +2,8 @@
 // reloads at the next calm moment: on the walk screen, with the album closed and
 // no treasure hunt running, so a race or a meal is never cut off.
 const notice=document.querySelector('#notice')
+// Every 2 seconds on this computer; once a minute when hosted, to keep requests low.
+const every=/^(localhost|127\.0\.0\.1)$/.test(location.hostname)?2000:60000
 const read=()=>fetch('./version.txt',{cache:'no-store'}).then(r=>r.ok?r.text():null).catch(()=>null)
 let first=await read(),pending=false
 try{
@@ -26,4 +28,4 @@ setInterval(async()=>{
     try{sessionStorage.setItem('wanwan-updated','1')}catch{}
     location.reload()
   }
-},2000)
+},every)
