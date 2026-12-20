@@ -105,6 +105,17 @@ key('Digit3');run(10)
 assert(m.walking)
 console.log('keyboard only OK')
 
+// O puts the dog down for a nap; pressing O again or walking wakes it.
+const nap=select('#nap')
+key('KeyO');run(150)
+assert.equal(nap.textContent,'おこす')
+key('KeyO');run(30)
+assert.equal(nap.textContent,'おひるね')
+key('KeyO');run(120)
+key('ArrowRight');key('ArrowRight','keyup');run(60)
+assert.equal(nap.textContent,'おひるね')
+console.log('nap OK')
+
 // Colour and name stick between visits; a race time is kept as the best.
 key('KeyC');key('KeyM')
 assert.deepEqual(JSON.parse(saved.get('wanwan-park-dog-v1')),{coat:1,name:1})

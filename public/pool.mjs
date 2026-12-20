@@ -147,7 +147,7 @@ function makeDog(lane,coat,ear,collar,world=scene){
     else if(o.material===materials.get(ear))o.material=look.ear
   })
   if(coat===fur)crown(head,mesh,oval)
-  const parts={dog,head}
+  const parts={dog,head,legs,eyes,tail,tongue}
   let phase=lane,oops=0
   const animate=(meters,speed,t,dt)=>{
     // A wrong key makes the dog shake its head, "not that one!".
@@ -282,6 +282,7 @@ addEventListener('keydown',event=>{
       reward.happy()
     }
     else if(event.code==='KeyT'&&!guide.hidden){event.preventDefault();guide.click()}
+    else if(event.code==='KeyO'){event.preventDefault();document.querySelector('#nap').onclick()}
     return
   }
   if(event.code==='Space'||event.code==='Enter'||event.code==='NumpadEnter'){

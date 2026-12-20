@@ -1,3 +1,4 @@
+import {cleanup} from './cleanup.mjs'
 import {contact,parkLife} from './park-life.mjs'
 import {treasure} from './treasure.mjs'
 import {navigation,gates} from './paths.mjs'
@@ -122,6 +123,7 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
   const signs=landmarks(world,box,oval,mesh)
   obstacles.push({x:7.6,z:-2,r:1.8,g:world},{x:12,z:-1,r:1.15,g:world})
   const nav=navigation(obstacles)
+  const mess=cleanup({world,oval,nav,say:hunt.say,reward})
   const ball=group(world)
   oval(ball,0xff4829,0,0,0,.24,.24,.24)
   oval(ball,0xffed67,0,0,0,.255,.09,.255)
@@ -130,6 +132,7 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
   ballShadow.visible=false
   let destination=null,route=[],toss=null,active=true,blocked=null
   const throwButton=document.querySelector('[data-move="KeyB"]')
+  const ballLabel=throwButton.querySelector?.('em')??throwButton
   const aim=mesh(world,new T.RingGeometry(.32,.42,32),0xffd537,0,.07,0)
   aim.rotation.x=-Math.PI/2
   aim.visible=false
@@ -138,6 +141,7 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
     const end=point??nav.throwTo(pos,yaw)
     if(end.distanceTo(pos)<1)return
     hunt.cancel()
+    wake()
     const flight=.42+Math.sqrt(end.distanceTo(pos))*.18
     toss={age:0,start:pos.clone(),end,carried:false,flight}
     aim.visible=true
@@ -146,18 +150,19 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
     trail.splice(0,trail.length,...nav.route(pup,end))
     if(!trail.length)trail.push(pos.clone(),end.clone())
     ball.visible=ballShadow.visible=true
-    throwButton.textContent='とってきて！'
+    ballLabel.textContent='とってきて！'
     reward.correct()
   }
   function clearBall(){
     toss=null
     ball.visible=ballShadow.visible=false
     aim.visible=false
-    throwButton.textContent='ボール'
+    ballLabel.textContent='ボール'
     trail.splice(0,trail.length,...nav.route(pup,pos))
     if(!trail.length)trail.push(pos.clone())
   }
   function go(id){
+    wake()
     hunt.cancel()
     stopMotion()
     active=true
@@ -172,12 +177,32 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
     if(toss||!active)return false
     const path=nav.route(pup,point)
     if(!path.length)return false
+    wake()
     guidePath=nav.route(pos,point)
     destination=null
     trail.splice(0,trail.length,...path)
     stopMotion()
     return true
   },clearBall)
+  const nap=document.querySelector('#nap')
+  let resting=false,sleep=0
+  function wake(){
+    resting=false
+    nap.textContent='おひるね'
+    nap.setAttribute('aria-pressed','false')
+  }
+  nap.onclick=()=>{
+    if(resting){wake();return}
+    if(!active||hunt.paused||toss||destination)return
+    hunt.cancel()
+    stopMotion()
+    clearBall()
+    pet=0
+    jump=2
+    resting=true
+    nap.textContent='おこす'
+    nap.setAttribute('aria-pressed','true')
+  }
   const keys=new Set()
   const directions=new Set(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyA','KeyD','KeyW','KeyS'])
   let strideTime=0
@@ -191,6 +216,7 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
   const moves=['KeyB','KeyN','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyA','KeyD','KeyW','KeyS','KeyQ','KeyE','Space']
   function down(code){
     if(!active||hunt.paused)return
+    if(code!=='KeyQ'&&code!=='KeyE')wake()
     if(code==='KeyB'){throwBall();return}
     if(code==='KeyN'){pet=1;love=1.2;reward.happy();return}
     destination=null
@@ -250,6 +276,7 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
     if(!drag.moved&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<7){
       const point=pick(e)
       if(point==='pet'){
+        wake()
         pet=1
         love=1.2
         reward.happy()
@@ -268,6 +295,7 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
   const step=new T.Vector3()
   function draw(t,delta){
     const dt=Math.min(.06,delta)
+    nap.disabled=!!(toss||destination)
     yaw+=(held('KeyQ')-held('KeyE'))*dt*2
     const inputX=held('ArrowRight','KeyD')-held('ArrowLeft','KeyA')
     const inputZ=held('ArrowDown','KeyS')-held('ArrowUp','KeyW')
@@ -350,7 +378,8 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
     for(let i=1;i<trail.length;i++) pathLength+=trail[i-1].distanceTo(trail[i])
     const searching=!!hunt.target
     const remaining=searching?pathLength-.75:pathLength-(toss?(toss.carried?1.1:.89):(walking?1.65:1.14))
-    const chasing=remaining>.001&&(!searching||gap<3.35)
+    const squat=mess.update(Math.min(delta,.25),pos,pup,turn,active&&!resting&&!destination&&!toss&&!searching&&jump>1&&pet===0)
+    const chasing=!squat&&remaining>.001&&(!searching||gap<3.35)
     const before=pup.clone()
     if(chasing){
       let left=Math.min(remaining,dt*(searching?5.4:toss?8.2:Math.min(11,3.6+pathLength)))
@@ -360,7 +389,7 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
         else{pup.lerp(next,left/dist);break}
       }
     }
-    if(!searching&&!toss&&!walking&&gap<.95){
+    if(!squat&&!searching&&!toss&&!walking&&gap<.95){
       const away=pup.clone().sub(pos)
       if(away.lengthSq()<.001)away.set(1,0,0)
       pup.addScaledVector(away.normalize(),dt*2)
@@ -374,11 +403,14 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
     }
     const dir=(moving?pup:toss&&!toss.carried?toss.end:pos).clone().sub(moving?before:pup)
     const angle=Math.atan2(-dir.z,dir.x)
-    turn+=Math.atan2(Math.sin(angle-turn),Math.cos(angle-turn))*Math.min(1,dt*12)
-    const {dog,head}=dogPose(10,moving?1.65:0,t,dt)
+    if(!squat)turn+=Math.atan2(Math.sin(angle-turn),Math.cos(angle-turn))*Math.min(1,dt*12)
+    const {dog,head,eyes,legs,tail,tongue}=dogPose(10,moving?1.65:0,t,dt)
     dog.scale.setScalar(.75)
     dog.position.copy(pup)
     dog.position.y=.46+.8*bounce((jump-.22)/.59)+(moving?.07*Math.abs(Math.sin(14*t)):0)
+    dog.position.y-=.105*squat
+    dog.scale.y-=.1*squat
+    dog.rotation.z=.24*squat
     dog.rotation.y=turn
     head.rotation.y=.1*Math.sin(t*2)
     head.rotation.z=moving?0:.36+.08*Math.sin(t*4)
@@ -391,6 +423,21 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
       head.rotation.z=-.34+.16*Math.sin(t*10)
       dog.rotation.y=Math.atan2(pup.z-hunt.target.z,hunt.target.x-pup.x)
     }
+    const settled=resting&&!moving&&gap<1.6
+    sleep=T.MathUtils.clamp(sleep+dt*(settled?1.5:-5),0,1)
+    const curl=T.MathUtils.smoothstep(sleep,0,1)
+    const breath=Math.sin(t*2.6)
+    dog.position.y-=curl*(.14-.012*breath)
+    dog.scale.y+=curl*(-.12+.024*breath)
+    head.position.set(.52-.18*curl,.59-.47*curl,.51*curl)
+    head.rotation.y+=curl*1.88
+    head.rotation.z-=curl*.42
+    tongue.visible=curl<.45
+    for(const eye of eyes)eye.scale.y*=1-.94*curl
+    legs.forEach((leg,i)=>leg.rotation.z=T.MathUtils.lerp(leg.rotation.z,i%2?-1.28:1.28,curl))
+    tail.position.set(-1+.16*curl,.37-.34*curl,.43*curl)
+    tail.rotation.z=.68+.86*curl
+    tail.rotation.x*=1-curl
     personShade.position.set(pos.x,.04,pos.z)
     dogShade.position.set(pup.x,.04,pup.z)
     dogShade.rotation.y=turn
@@ -423,7 +470,7 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
     }
     if(!searching&&!toss&&still>.4&&gap<1.36&&love===0)love=1.2
     if(walking&&love<=.01)love=0
-    heart.visible=love>.01
+    heart.visible=!resting&&love>.01
     if(love>0)love=Math.max(.01,love-dt)
     heart.position.set(pup.x,2.45-love*.68,pup.z)
     heart.rotation.y=yaw
