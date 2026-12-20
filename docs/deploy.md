@@ -11,7 +11,7 @@
 
 ## 配信用 ZIP を作る
 
-`python3 scripts/package-site.py` で `tmp/wanwan-park.zip` を作れます。AWS の認証は不要です。
+`python3 scripts/package-site.py` で `tmp/wanwan-park.zip` を作れます。AWS の認証は不要です。ZIP の対象は `public/` 直下のゲーム用 `.mjs` と、HTML・CSS・版番号・Three.js ライセンスです。画像など別形式の素材を追加した場合は `site_files()` にも登録してください。
 
 ## 家族で利用する
 

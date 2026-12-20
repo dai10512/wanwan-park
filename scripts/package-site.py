@@ -8,14 +8,21 @@ ROOT = Path(__file__).resolve().parents[1]
 PUBLIC = ROOT / "public"
 
 
+def site_files(public):
+    # This game serves JS modules plus four named static resources.
+    resources = ["index.html", "park.css", "version.txt", "THREE-LICENSE.txt"]
+    files = {public / name for name in resources}
+    files.update(path for path in public.glob("*.mjs") if not path.name.startswith("."))
+    for path in files:
+        if path.is_symlink() or not path.is_file():
+            raise ValueError(f"Missing or linked game resource: {path.name}")
+    return sorted(files)
+
+
 def package(destination):
     if destination.resolve().is_relative_to(PUBLIC):
         raise ValueError("Choose an output path outside public/")
-    files = sorted(p for p in PUBLIC.rglob("*")
-                   if p.is_file() and not any(part.startswith(".") for part in p.relative_to(PUBLIC).parts))
-    for file in files:
-        if not file.resolve().is_relative_to(PUBLIC):
-            raise ValueError(f"External file in public/: {file.name}")
+    files = site_files(PUBLIC)
     destination.parent.mkdir(parents=True, exist_ok=True)
     with NamedTemporaryFile(dir=destination.parent, delete=False) as temp:
         staged = Path(temp.name)

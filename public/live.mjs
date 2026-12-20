@@ -1,3 +1,4 @@
+import {safeToRefresh} from './pool.mjs'
 // Picks up new versions on its own. When public/version.txt changes, the page
 // reloads at the next calm moment: on the walk screen, with the album closed and
 // no treasure hunt running, so a race or a meal is never cut off.
@@ -14,18 +15,21 @@ try{
     setTimeout(()=>notice.hidden=true,2400)
   }
 }catch{}
-const calm=()=>{
-  const body=document.body.classList
-  return body.contains('walking')&&!body.contains('guiding')&&!body.contains('bedtime')&&!document.querySelector('#album').open&&!document.querySelector('#closet').open&&document.visibilityState==='visible'
-}
+let checking=false
 setInterval(async()=>{
-  if(!pending){
-    const now=await read()
-    if(first===null)first=now
-    else if(now!==null&&now!==first)pending=true
-  }
-  if(pending&&calm()){
-    try{sessionStorage.setItem('wanwan-updated','1')}catch{}
-    location.reload()
+  if(checking||document.visibilityState!=='visible')return
+  checking=true
+  try{
+    if(!pending){
+      const now=await read()
+      if(first===null)first=now
+      else if(now!==null&&now!==first)pending=true
+    }
+    if(pending&&document.visibilityState==='visible'&&safeToRefresh()){
+      try{sessionStorage.setItem('wanwan-updated','1')}catch{}
+      location.reload()
+    }
+  }finally{
+    checking=false
   }
 },every)

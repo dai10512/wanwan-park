@@ -29,17 +29,112 @@ export function dress(parts,helpers){const entry={parts,helpers,groups:{}};mount
 function build(entry,preview){for(const g of Object.values(entry.groups))g.removeFromParent();entry.groups={};for(const slot of slots){const id=preview?.[slot]??state.wearing[slot],c=CLOTHES.find(x=>x.id===id);if(!c)continue;const g=new T.Group();(slot==='head'?entry.parts.head:entry.parts.dog).add(g);c.build(g,entry.helpers);entry.groups[slot]=g}}
 function redress(){for(const m of mounted)build(m);globalThis.dispatchEvent?.(new Event('wardrobechange'))}
 export function showPreview(entry,id){const c=CLOTHES.find(x=>x.id===id);build(entry,c?{...state.wearing,[c.slot]:id}:undefined)}
-export function closet({render,collect}){const dialog=document.querySelector('#closet'),tabs=document.querySelector('#slots'),cards=document.querySelector('#clothes'),message=document.querySelector('#closetMessage');let slot=0,index=0,confirm=false,entry;
-function list(){if(!dialog?.open)return;document.querySelector('#closetBones').textContent='🦴 '+bones();tabs.replaceChildren();cards.replaceChildren();slots.forEach((s,i)=>{const b=document.createElement('button');b.textContent=['あたま','からだ','くび'][i];b.setAttribute('aria-current',String(i===slot));b.onclick=()=>{slot=i;index=0;confirm=false;list()};tabs.append(b)});const available=CLOTHES.filter(c=>c.slot===slots[slot]);available.forEach((c,i)=>{const li=document.createElement('li'),b=document.createElement('button');b.textContent=c.name+'　🦴'+c.price+'　'+(state.wearing[c.slot]===c.id?'きてる':state.owned.includes(c.id)?'もってる':bones()>=c.price?'かえる':'あと🦴'+(c.price-bones()));b.setAttribute('aria-current',String(i===index));b.onclick=()=>{if(index!==i)confirm=false;index=i;action()};li.append(b);cards.append(li)});const c=available[index];if(entry?.parts)showPreview(entry,c?.id);message.textContent=confirm?'🦴'+c.price+' で かう？ ':''
-if(confirm){
-  for(const [label,handler] of [['かう',action],['やめる',close]]){
-    const button=document.createElement('button')
-    button.textContent=label
-    button.onclick=handler
-    message.append(button)
+export function closet({render,collect}){
+  const dialog=document.querySelector('#closet')
+  const tabs=document.querySelector('#slots')
+  const cards=document.querySelector('#clothes')
+  const message=document.querySelector('#closetMessage')
+  const slotNames=['あたま','からだ','くび']
+  let slot=0,index=0,confirm=false,entry
+
+  const available=()=>CLOTHES.filter(item=>item.slot===slots[slot])
+  function button(label,handler){
+    const control=document.createElement('button')
+    control.textContent=label
+    control.onclick=handler
+    return control
   }
-}}
-function action(){const c=CLOTHES.filter(x=>x.slot===slots[slot])[index];if(!c)return;if(confirm){if(buy(c.id)){collect('fashion');confirm=false}list();return}if(state.wearing[c.slot]===c.id)remove(c.slot);else if(state.owned.includes(c.id))wear(c.id);else if(bones()>=c.price)confirm=true;list()}
-function close(){if(confirm){confirm=false;list();return}dialog.close()}
-function keydown(e){if(!dialog.open)return;e.preventDefault();e.stopImmediatePropagation();if(e.repeat)return;if(e.code==='Escape'||e.code==='KeyK'){close();return}if(e.code==='ArrowUp'||e.code==='ArrowDown'){slot=(slot+(e.code==='ArrowDown'?1:2))%3;index=0;confirm=false;list()}else if(e.code==='ArrowLeft'||e.code==='ArrowRight'){const n=CLOTHES.filter(c=>c.slot===slots[slot]).length;index=(index+(e.code==='ArrowRight'?1:n-1))%n;confirm=false;list()}else if(e.code==='Enter'||e.code==='Space')action()}
-document.addEventListener('keydown',keydown,true);dialog.addEventListener('cancel',e=>{if(confirm){e.preventDefault();confirm=false;list()}});document.querySelector('#closeCloset').onclick=close;document.querySelector('#dress').onclick=()=>{dialog.showModal();if(!entry)entry=render();list()};return {get open(){return dialog.open},draw(t,dt){if(dialog.open)entry?.draw(t,dt)}}}
+  function status(item){
+    if(state.wearing[item.slot]===item.id)return 'きてる'
+    if(state.owned.includes(item.id))return 'もってる'
+    const short=item.price-bones()
+    return short>0?'あと 🦴'+short:'🦴'+item.price
+  }
+  function selectSlot(i){
+    slot=i
+    index=0
+    confirm=false
+    list()
+  }
+  function list(){
+    document.querySelector('#closetBones').textContent='🦴 '+bones()
+    tabs.replaceChildren()
+    cards.replaceChildren()
+    slotNames.forEach((name,i)=>{
+      const tab=button(name,()=>selectSlot(i))
+      tab.setAttribute('aria-current',String(i===slot))
+      tabs.append(tab)
+    })
+    const clothes=available()
+    clothes.forEach((item,i)=>{
+      const card=button(item.name+'　'+status(item),()=>{
+        index=i
+        confirm=false
+        action()
+      })
+      card.setAttribute('aria-current',String(i===index))
+      const cell=document.createElement('li')
+      cell.append(card)
+      cards.append(cell)
+    })
+    const selected=clothes[index]
+    if(entry?.parts)showPreview(entry,selected.id)
+    message.replaceChildren()
+    if(confirm){
+      message.textContent=selected.name+'を 🦴'+selected.price+'で かう？'
+      const yes=button('かう',action)
+      message.append(yes,button('やめる',close))
+      yes.focus?.()
+    }else{
+      message.textContent=''
+    }
+  }
+  function action(){
+    const item=available()[index]
+    if(confirm){
+      if(buy(item.id))collect('fashion')
+      confirm=false
+    }else if(state.wearing[item.slot]===item.id){
+      remove(item.slot)
+    }else if(state.owned.includes(item.id)){
+      wear(item.id)
+    }else{
+      confirm=bones()>=item.price
+    }
+    list()
+  }
+  function close(){
+    if(confirm){confirm=false;list()}
+    else dialog.close()
+  }
+  function keydown(event){
+    if(!dialog.open||event.ctrlKey||event.altKey||event.metaKey)return
+    const key=event.code
+    if(!['Escape','KeyK','ArrowUp','ArrowDown','ArrowRight','ArrowLeft','Enter','Space'].includes(key))return
+    if((key==='Enter'||key==='Space')&&event.target?.tagName==='BUTTON')return
+    event.preventDefault()
+    event.stopImmediatePropagation()
+    if(event.repeat)return
+    if(key==='Escape'||key==='KeyK'){close();return}
+    if(key==='ArrowUp'||key==='ArrowDown'){
+      selectSlot((slot+(key==='ArrowDown'?1:slots.length-1))%slots.length)
+    }else if(key==='ArrowLeft'||key==='ArrowRight'){
+      const count=available().length
+      index=(index+(key==='ArrowRight'?1:count-1))%count
+      confirm=false
+      list()
+    }else action()
+  }
+  document.addEventListener('keydown',keydown,true)
+  dialog.addEventListener('cancel',event=>{
+    if(confirm){event.preventDefault();close()}
+  })
+  document.querySelector('#closeCloset').onclick=close
+  document.querySelector('#dress').onclick=()=>{
+    dialog.showModal()
+    if(!entry)entry=render()
+    list()
+    dialog.focus?.()
+  }
+  return {get open(){return dialog.open},draw(t,dt){if(dialog.open)entry?.draw(t,dt)}}
+}

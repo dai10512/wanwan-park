@@ -1,11 +1,26 @@
 """Exercise the family hosting workflow without contacting AWS."""
 import os
+import runpy
 import subprocess
 import tempfile
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+class PackageContents(unittest.TestCase):
+    def test_only_game_files_are_included(self):
+        site_files = runpy.run_path(str(ROOT / "scripts/package-site.py"))["site_files"]
+        with tempfile.TemporaryDirectory() as directory:
+            public = Path(directory)
+            assets = {"index.html", "park.css", "version.txt", "THREE-LICENSE.txt", "pool.mjs"}
+            for name in assets | {".env", "private.key", "backup.zip", ".draft.mjs"}:
+                (public / name).touch()
+            self.assertEqual({path.name for path in site_files(public)}, assets)
+            (public / "linked.mjs").symlink_to(public / "pool.mjs")
+            with self.assertRaises(ValueError):
+                site_files(public)
 
 
 class FamilyHosting(unittest.TestCase):

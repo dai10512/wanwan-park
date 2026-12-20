@@ -56,3 +56,14 @@ kbd{display:inline-block;min-width:1.5em;margin-right:.25em;padding:.05em .4em;b
 
 .bedtime.walking #bar::before{display:none}
 #bar button:focus-visible,#bar a:focus-visible{outline:3px solid #125983;outline-offset:2px}
+
+#bar #feed[hidden]{display:none}
+#bar #feed,#bar #prompt button{background:#ffdb54;color:#633e0d}
+#bar #prompt{height:auto;flex-basis:100%;flex-wrap:wrap;gap:6px}
+#bar #prompt span{background:none;color:#204965;padding:0}
+#bar #nap em{font-style:normal}
+#bar:has(#feed:not([hidden])) #panel{border-inline-start:1px solid #d1e0e6;padding-inline-start:6px}
+@media(max-width:600px){
+ #bar:has(#feed:not([hidden])) #panel{border:0;padding:0}
+ #panel{row-gap:5px}
+}
