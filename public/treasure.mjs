@@ -166,6 +166,6 @@ export function treasure({world,oval,mesh,reward}){
     return false
   }
   refresh()
-  return {bind,cancel,update,collect,get target(){return target?.p??null},get paused(){return album.open},
+  return {bind,cancel,update,collect,say,get target(){return target?.p??null},get paused(){return album.open},
     show(visible){layer.visible=visible;if(!visible)cancel()}}
 }

@@ -105,6 +105,12 @@ key('Digit3');run(10)
 assert(m.walking)
 console.log('keyboard only OK')
 
+// Colour and name stick between visits; a race time is kept as the best.
+key('KeyC');key('KeyM')
+assert.deepEqual(JSON.parse(saved.get('wanwan-park-dog-v1')),{coat:1,name:1})
+assert(Number(saved.get('wanwan-park-best-v1'))>0)
+console.log('pet and best OK')
+
 const hunt=m.stroll.hunt
 assert.equal(JSON.parse(saved.get('wanwan-park-stickers-v1')).length>=3,true)
 const Vec=m.world.position.constructor

@@ -37,7 +37,7 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
     oval(g,hue,-.95,2.95,.34,1.1,1.15,1.1)
     oval(g,hue,.93,3.18,-.28,1.12,1.25,1.15)
     shade(x-.5,z-.3,1.95,1.65)
-    obstacles.push({x,z,r:.93,g})
+    obstacles.push({x,z,r:.93*size,g})
   }
   for(let i=0;i<32;i++){
     const a=i*Math.PI/16

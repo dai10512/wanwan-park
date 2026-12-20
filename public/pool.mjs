@@ -21,6 +21,19 @@ function mesh(parent,geo,color,x,y,z){
   parent.add(obj)
   return obj
 }
+// The child's own dog: one coat and ear material shared by every copy, so a new colour shows everywhere.
+const coats=[['ちゃいろ',fur,0x994320],['しろ',0xfff3df,0xd8b38c],['くろ',0x3d3238,0x1d171b],['きいろ',0xf2c14e,0xb07a22],['はいいろ',0xa4a4b0,0x5f5f6c]]
+const names=['ポチ','ハナ','コロ','モモ','ソラ']
+const pet={coat:0,name:0}
+try{Object.assign(pet,JSON.parse(localStorage.getItem('wanwan-park-dog-v1')||'{}'))}catch{}
+const look={coat:new T.MeshStandardMaterial({flatShading:true}),ear:new T.MeshStandardMaterial({flatShading:true})}
+function paint(){
+  const [,coat,ear]=coats[pet.coat%coats.length]
+  look.coat.color.set(coat)
+  look.ear.color.set(ear)
+}
+paint()
+const petName=()=>names[pet.name%names.length]
 const cube=new T.BoxGeometry(), sphere=new T.SphereGeometry(1,12,9)
 function box(p,c,x,y,z,w,h,d){
   const o=mesh(p,cube,c,x,y,z)
@@ -129,10 +142,17 @@ function makeDog(lane,coat,ear,collar,world=scene){
   const tail=oval(dog,coat,-1,.37,0,.16,.52,.16)
   tail.rotation.z=.68
   const foam=world!==scene?[]:Array.from({length:24},(_,i)=>oval(dog,i%3?white:0x98efff,0,0,0,1,1,1))
+  if(coat===fur)dog.traverse(o=>{
+    if(o.material===materials.get(fur))o.material=look.coat
+    else if(o.material===materials.get(ear))o.material=look.ear
+  })
   if(coat===fur)crown(head,mesh,oval)
   const parts={dog,head}
-  let phase=lane
-  return (meters,speed,t,dt)=>{
+  let phase=lane,oops=0
+  const animate=(meters,speed,t,dt)=>{
+    // A wrong key makes the dog shake its head, "not that one!".
+    oops=Math.max(0,oops-dt)
+    head.rotation.x=.35*Math.sin(oops*28)*oops/.6
     phase+=dt*(speed?3+speed*5:2)
     dog.position.set(meters-10,.055*Math.sin(phase),lane)
     head.rotation.z=.055*Math.sin(phase)
@@ -150,10 +170,14 @@ function makeDog(lane,coat,ear,collar,world=scene){
     })
     return parts
   }
+  animate.oops=()=>oops=.6
+  return animate
 }
 const player=makeDog(0,fur,0x994320,red)
 const pups=[makeDog(-4,0xffeed1,0xb67046,0x1d9eff),makeDog(4,0x61505a,0x382e3a,0xffca26)]
-let rivals=opponents()
+// The rivals slow down after a loss and speed up after a win.
+let level=1
+let rivals=opponents(level)
 const reward=rewards()
 const button=document.querySelector('#prompt button'), hint=document.querySelector('span')
 const time=document.querySelector('time'), bar=document.querySelector('div')
@@ -163,7 +187,7 @@ const result=document.querySelector('output')
 const markers=document.querySelectorAll('i')
 const {highlight,press}=keyboard(document.querySelector('#keyboard'))
 const modes=[...document.querySelectorAll('#modes a')]
-const names=['pool','food','walk']
+const stageNames=['pool','food','walk']
 let park=null,walking=true
 const stroll=walk({box,oval,mesh,makeDog,canvas:renderer.domElement,reward,arrive,view:camera})
 const world=stroll.world
@@ -176,7 +200,7 @@ const back=document.querySelector('#back')
 const camGoal=new T.PerspectiveCamera(52,1,.08,160)
 let initialized=false
 function mark(id){
-  modes.forEach((a,i)=>names[i]===id?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'))
+  modes.forEach((a,i)=>stageNames[i]===id?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'))
   history.replaceState(null,'','?stage='+id)
 }
 function layout(id){
@@ -189,7 +213,6 @@ function layout(id){
   document.body.classList.toggle('food',!!park)
   back.hidden=walking
   document.querySelector('section b').textContent=park?'おやつを あげよう！':'15びょうでゴール！'
-  document.title='わんわんパーク'
   reset()
 }
 function arrive(id){layout(id);mark(id)}
@@ -198,7 +221,7 @@ function travel(id){
   stroll.go(id)
   mark(id)
 }
-modes.forEach((a,i)=>a.onclick=e=>{e.preventDefault();travel(names[i])})
+modes.forEach((a,i)=>a.onclick=e=>{e.preventDefault();travel(stageNames[i])})
 back.onclick=()=>travel('walk')
 let nextKey='K'
 highlight(nextKey)
@@ -206,7 +229,7 @@ let hits=0
 button.onclick=()=>reset()
 function reset(){
   distance=elapsed=boost=hits=0
-  rivals=opponents()
+  rivals=opponents(level)
   result.hidden=true
   state='ready'
   button.hidden=true
@@ -243,6 +266,15 @@ addEventListener('keydown',event=>{
   if(walking){
     if(event.repeat) return
     if(event.code==='KeyZ'){event.preventDefault();document.querySelector('#book').click()}
+    else if(event.code==='KeyC'||event.code==='KeyM'){
+      event.preventDefault()
+      if(event.code==='KeyC')pet.coat=(pet.coat+1)%coats.length
+      else pet.name=(pet.name+1)%names.length
+      paint()
+      try{localStorage.setItem('wanwan-park-dog-v1',JSON.stringify(pet))}catch{}
+      stroll.hunt.say('🐶 '+petName()+'（'+coats[pet.coat][0]+'）')
+      reward.happy()
+    }
     else if(event.code==='KeyT'&&!guide.hidden){event.preventDefault();guide.click()}
     return
   }
@@ -258,7 +290,7 @@ addEventListener('keydown',event=>{
   if(!/^[A-Z]$/.test(letter)) return
   event.preventDefault()
   if(event.repeat) return
-  if(!press(letter)) return
+  if(!press(letter)){player.oops();return}
   if(state==='ready') last=performance.now()
   hits++
   reward.correct()
@@ -277,7 +309,7 @@ function resize(){
 resize()
 addEventListener('resize',resize)
 const initial=new URLSearchParams(location.search).get('stage')
-travel(names.includes(initial)?initial:'walk')
+travel(stageNames.includes(initial)?initial:'walk')
 // Build every shader now so the first ball, heart or food stage does not freeze a frame.
 renderer.compile?.(world,camera)
 // Reading offsetHeight every frame forces a layout; keep the last size instead.
@@ -320,7 +352,7 @@ renderer.setAnimationLoop(now=>{
         state='finished'
         result.textContent='まんぷく！'
         result.hidden=false
-        hint.textContent='ごちそうさま！'
+        hint.textContent=petName()+'　ごちそうさま！'
         feed.hidden=true
         button.hidden=false
       }else{
@@ -347,10 +379,21 @@ renderer.setAnimationLoop(now=>{
       reward.finish()
       state='finished'
       distance=20
-      result.textContent=place(rivals)+' い！'
+      const rank=place(rivals)
+      level=Math.max(0,Math.min(3,level+(rank===1?1:rank===3?-1:0)))
+      result.textContent=rank+' い！'
       result.hidden=false
-      hint.textContent=elapsed<=15?'やったね！ だいせいこう！':'ゴール！ よくできたね！'
+      hint.textContent=petName()+(elapsed<=15?'　やったね！ だいせいこう！':'　ゴール！ よくできたね！')
       hint.textContent+='　'+hits+'もん せいかい'
+      // Personal best time, kept between visits.
+      let best=Infinity
+      try{best=Number(localStorage.getItem('wanwan-park-best-v1'))||Infinity}catch{}
+      if(elapsed<best){
+        try{localStorage.setItem('wanwan-park-best-v1',String(elapsed))}catch{}
+        if(best<Infinity)result.textContent+='　しんきろく！'
+        best=elapsed
+      }
+      hint.textContent+='　いちばん '+best.toFixed(1)+'びょう'
       highlight(null)
       button.hidden=false
     }
