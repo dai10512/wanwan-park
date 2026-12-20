@@ -110,6 +110,21 @@ footer{z-index:3;pointer-events:none}
 <button id="closeBook"><kbd>Z</kbd> とじる</button>
 </dialog>
 <address id="notice" role="status" hidden></address>
-<script type="module" src="./pool.mjs"></script>
-<script type="module" src="./live.mjs"></script>
+<section id="startupError" role="alert" hidden>
+  <h1>パークを ひらけなかったよ</h1>
+  <p>つうしんや ブラウザの 3Dせっていを おうちのひとと たしかめてね。</p>
+  <button id="retryLoad">もういちど ひらく</button>
+</section>
+<noscript>あそぶには ブラウザの JavaScript を オンにしてね。</noscript>
+<script type="module">
+try{
+  await import('./pool.mjs')
+  import('./live.mjs').catch(console.warn)
+}catch(error){
+  console.error(error)
+  document.body.classList.add('load-failed')
+  document.querySelector('#startupError').hidden=false
+  document.querySelector('#retryLoad').onclick=()=>location.reload()
+}
+</script>
 </html>

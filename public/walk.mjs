@@ -216,7 +216,7 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
   const bedtimeHint=document.querySelector('#bedtimeHint')
   const strokeButton=document.querySelector('[data-move="KeyN"]')
   let lastHint=''
-  let resting=false,sleep=0
+  let resting=false,sleep=0,stretchTime=0
   function petDog(){
     if(resting){
       if(night.stroke()){
@@ -233,6 +233,7 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
     if(!resting)return
     blanket.visible=dream.visible=false
     resting=false
+    stretchTime=night.asleep?1:0
     night.stop()
     bedtimeHint.hidden=true
     lastHint=''
@@ -250,6 +251,7 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
     pet=0
     jump=2
     resting=true
+    stretchTime=0
     night.start()
     document.body.classList.add('bedtime')
     bedtimeHint.hidden=false
@@ -488,6 +490,14 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
     if(resting){
       blanket.visible=dream.visible=settled
       if(settled){
+        const facePup=Math.atan2(pup.x-pos.x,pup.z-pos.z)
+        const turnToDog=facePup-person.rotation.y
+        person.rotation.y+=Math.atan2(Math.sin(turnToDog),Math.cos(turnToDog))*Math.min(1,dt*8)
+        const stroke=night.strokeMotion
+        body.position.y-=.18*sleep
+        for(const {arm,s} of limbs){
+          arm.rotation.x-=s===1?.38*sleep+.68*stroke:.15*sleep
+        }
         blanket.position.set(pup.x,.045,pup.z)
         blanket.rotation.y=dog.rotation.y
         dream.position.set(pup.x,1.95+(reducedMotion.matches?0:.05*Math.sin(t*2)),pup.z)
@@ -515,6 +525,15 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
     tail.position.set(-1+.16*curl,.37-.34*curl,.43*curl)
     tail.rotation.z=.68+.86*curl
     tail.rotation.x*=1-curl
+    // A short play bow after a full nap ends immediately if a new game starts.
+    if(moving||walking||toss||destination||searching||squat)stretchTime=0
+    stretchTime=Math.max(0,stretchTime-dt)
+    if(stretchTime>0&&!reducedMotion.matches){
+      const stretch=Math.sin(Math.PI*stretchTime)
+      dog.rotation.z-=.16*stretch
+      head.position.y-=.15*stretch
+      for(const leg of legs)if(leg.position.x>0)leg.rotation.z+=.6*stretch
+    }
     personShade.position.set(pos.x,.04,pos.z)
     dogShade.position.set(pup.x,.04,pup.z)
     dogShade.rotation.y=turn

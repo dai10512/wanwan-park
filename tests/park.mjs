@@ -1,13 +1,27 @@
 import {readFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
+// A failed randomized park can be replayed with PARK_SEED=<number>.
+const seed=Number(process.env.PARK_SEED??Date.now())>>>0
+let randomState=seed
+Math.random=()=>{
+  randomState=(Math.imul(randomState,1664525)+1013904223)>>>0
+  return randomState/4294967296
+}
+process.on('uncaughtExceptionMonitor',()=>console.error('PARK_SEED='+seed))
 const events={},noop=()=>{},cache={}
 function el(){
  const obj={showModal(){this.open=true},close(){this.open=false},click(){this.onclick?.()},replaceWith:noop,addEventListener:noop,dataset:{},children:[],replaceChildren(){this.children=[]},offsetHeight:240,classList:{add:noop,remove:noop,toggle:noop},style:{},append(a){this.children.push(a)},setAttribute:noop,removeAttribute:noop,before:noop,prepend:noop,getContext:()=>new Proxy({},{get:()=>noop})}
  return obj
 }
 const select=q=>cache[q]??=el()
+const pads=['KeyB','KeyN','Space','ArrowUp','ArrowLeft','ArrowDown','ArrowRight'].map(code=>{
+ const pad=select('[data-move="'+code+'"]')
+ pad.dataset.move=code
+ pad.setPointerCapture=noop
+ return pad
+})
 const modes=Array.from({length:3},el),markers=Array.from({length:3},el)
-Object.assign(globalThis,{innerWidth:1280,innerHeight:800,devicePixelRatio:1,window:globalThis,location:{search:''},history:{replaceState:noop},matchMedia:()=>({matches:false}),document:{body:el(),querySelector:select,querySelectorAll:q=>q==='i'?markers:q==='#modes a'?modes:[],createElement:el,addEventListener:(name,f,capture)=>{if(capture)(events.capture??=[]).push(f)}},addEventListener:(name,f)=>(events[name]??=[]).push(f),fake:{domElement:el(),setPixelRatio:noop,setSize:noop,render(world,cam){world.updateMatrixWorld();cam.updateMatrixWorld()},setAnimationLoop(f){this.draw=f}}})
+Object.assign(globalThis,{innerWidth:1280,innerHeight:800,devicePixelRatio:1,window:globalThis,location:{search:''},history:{replaceState:noop},matchMedia:()=>({matches:false}),document:{body:el(),querySelector:select,querySelectorAll:q=>q==='i'?markers:q==='#modes a'?modes:q==='[data-move]'?pads:[],createElement:el,addEventListener:(name,f,capture)=>{if(capture)(events.capture??=[]).push(f)}},addEventListener:(name,f)=>(events[name]??=[]).push(f),fake:{domElement:el(),setPixelRatio:noop,setSize:noop,render(world,cam){world.updateMatrixWorld();cam.updateMatrixWorld()},setAnimationLoop(f){this.draw=f}}})
 const saved=new Map()
 Object.defineProperty(globalThis,'localStorage',{value:{getItem:k=>saved.get(k),setItem:(k,v)=>saved.set(k,v)}})
 const root='file://'+process.cwd()+'/public/'
@@ -19,7 +33,10 @@ const key=(code,type='keydown')=>{let stopped=false;const e={code,key:code,preve
 run(20)
 if(process.argv.includes('--tap')){
   const start=m.stroll.camera.position.x
-  key('ArrowRight');key('ArrowRight','keyup')
+  const direction=select('[data-move="ArrowRight"]')
+  direction.onpointerdown({pointerId:1})
+  direction.onlostpointercapture()
+  direction.onclick({detail:1})
   run(60)
   const dist=m.stroll.camera.position.x-start
   assert(dist>2&&dist<3)
@@ -113,7 +130,7 @@ assert.equal(nap.textContent,'おこす')
 assert(!m.safeToRefresh(),'no update at bedtime')
 key('KeyN');key('KeyN');key('KeyN')
 assert(!JSON.parse(saved.get('wanwan-park-stickers-v1')).includes('nap'))
-run(90);key('KeyN');run(90);key('KeyN')
+run(90);select('[data-move="KeyN"]').onclick();run(90);key('KeyN')
 assert(JSON.parse(saved.get('wanwan-park-stickers-v1')).includes('nap'))
 key('KeyH');run(30)
 assert.equal(nap.textContent,'おひるね')

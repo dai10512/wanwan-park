@@ -26,9 +26,31 @@ export function buy(id){const c=CLOTHES.find(x=>x.id===id);if(!c||state.owned.in
 export function wear(id){const c=CLOTHES.find(x=>x.id===id);if(!c||!state.owned.includes(id))return false;state.wearing[c.slot]=id;save();redress();return true}
 export function remove(slot){if(!slots.includes(slot))return false;state.wearing[slot]=null;save();redress();return true}
 export function dress(parts,helpers){const entry={parts,helpers,groups:{}};mounted.push(entry);build(entry);return entry}
-function build(entry,preview){for(const g of Object.values(entry.groups))g.removeFromParent();entry.groups={};for(const slot of slots){const id=preview?.[slot]??state.wearing[slot],c=CLOTHES.find(x=>x.id===id);if(!c)continue;const g=new T.Group();(slot==='head'?entry.parts.head:entry.parts.dog).add(g);c.build(g,entry.helpers);entry.groups[slot]=g}}
-function redress(){for(const m of mounted)build(m);globalThis.dispatchEvent?.(new Event('wardrobechange'))}
-export function showPreview(entry,id){const c=CLOTHES.find(x=>x.id===id);build(entry,c?{...state.wearing,[c.slot]:id}:undefined)}
+function build(entry,outfit=state.wearing){
+  for(const slot of slots){
+    const current=entry.groups[slot]
+    const id=outfit[slot]
+    if(current?.userData.item===id)continue
+    current?.removeFromParent()
+    delete entry.groups[slot]
+    const item=CLOTHES.find(c=>c.id===id)
+    if(!item)continue
+    const group=new T.Group()
+    group.userData.item=id
+    const parent=slot==='head'?entry.parts.head:entry.parts.dog
+    parent.add(group)
+    item.build(group,entry.helpers)
+    entry.groups[slot]=group
+  }
+  if(entry.parts.prizeCrown)entry.parts.prizeCrown.visible=!outfit.head
+}
+function redress(){
+  for(const entry of mounted)build(entry)
+}
+export function showPreview(entry,id){
+  const item=CLOTHES.find(c=>c.id===id)
+  build(entry,item?{...state.wearing,[item.slot]:id}:state.wearing)
+}
 export function closet({render,collect}){
   const dialog=document.querySelector('#closet')
   const tabs=document.querySelector('#slots')

@@ -160,7 +160,10 @@ function makeDog(lane,coat,ear,collar,world=scene){
     if(o.material===materials.get(fur))o.material=look.coat
     else if(o.material===materials.get(ear))o.material=look.ear
   })
-  if(coat===fur){crown(head,mesh,oval);dog.userData.outfit=dress({dog,head},{mesh,oval})}
+  if(coat===fur){
+    const prizeCrown=crown(head,mesh,oval)
+    dog.userData.outfit=dress({dog,head,prizeCrown},{mesh,oval})
+  }
   const parts={dog,head,legs,eyes,tail,tongue}
   let phase=lane,oops=0
   const animate=(meters,speed,t,dt)=>{

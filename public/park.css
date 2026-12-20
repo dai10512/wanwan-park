@@ -67,3 +67,14 @@ kbd{display:inline-block;min-width:1.5em;margin-right:.25em;padding:.05em .4em;b
  #bar:has(#feed:not([hidden])) #panel{border:0;padding:0}
  #panel{row-gap:5px}
 }
+
+#startupError[hidden]{display:none}
+#startupError{
+  position:fixed;inset:0;margin:auto;width:min(90vw,26rem);height:fit-content;
+  display:grid;justify-items:center;gap:14px;border-radius:22px;padding:24px;
+  background:#fffbed;text-align:center;font-size:16px;
+}
+#startupError h1,#startupError p{margin:0}
+#startupError h1{font-size:22px}
+#startupError button{width:auto;height:auto;padding:8px 16px;font-size:16px}
+.load-failed header,.load-failed footer,.load-failed canvas{display:none}

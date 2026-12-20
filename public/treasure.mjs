@@ -1,4 +1,3 @@
-import {headEmpty} from './wardrobe.mjs'
 import {earn,PAY} from './wallet.mjs'
 import * as T from './three.mjs'
 
@@ -24,8 +23,9 @@ const crownItems=items.slice(0,8).map(([id])=>id)
 const crownEarned=()=>crownItems.every(id=>found.has(id))
 const crowns=[]
 export function crown(head,mesh,oval){
-  const hat=new T.Group()
-  head.add(hat)
+  const mount=new T.Group(),hat=new T.Group()
+  head.add(mount)
+  mount.add(hat)
   hat.position.set(-.04,.79,0)
   hat.rotation.z=.13
   mesh(hat,new T.CylinderGeometry(.33,.29,.17,8),0xffbc16,0,.015,0)
@@ -34,8 +34,9 @@ export function crown(head,mesh,oval){
     mesh(hat,new T.ConeGeometry(.14,.24,4),0xffda26,x,.18,z)
     oval(hat,0xff5946,x,.3,z,.041,.041,.041)
   }
-  hat.visible=crownEarned()&&headEmpty()
+  hat.visible=crownEarned()
   crowns.push(hat)
+  return mount
 }
 
 function collectible(id,oval,mesh){
@@ -121,7 +122,7 @@ export function treasure({world,oval,mesh,reward}){
     guide.hidden=prizes.every(p=>found.has(p.id))
     keyed(guide,'T',target?'さがすのを やめる':'たからさがし')
     document.body.classList.toggle('guiding',!!target)
-    for(const hat of crowns)hat.visible=crownEarned()&&headEmpty()
+    for(const hat of crowns)hat.visible=crownEarned()
   }
   function say(text){
     clearTimeout(timer)
@@ -179,5 +180,3 @@ export function treasure({world,oval,mesh,reward}){
   return {bind,cancel,update,collect,say,get target(){return target?.p??null},get paused(){return album.open||!!document.querySelector('#closet')?.open},
     show(visible){layer.visible=visible;if(!visible)cancel()}}
 }
-
-addEventListener('wardrobechange',()=>{for(const hat of crowns)hat.visible=crownEarned()&&headEmpty()})

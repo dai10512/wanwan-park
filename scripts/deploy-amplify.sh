@@ -2,7 +2,7 @@
 # Publish public/ to AWS Amplify Hosting as a manual deploy (no Git connection).
 # The first run creates the app and the branch; later runs only upload a new version.
 # Usage: AWS_PROFILE=<profile> scripts/deploy-amplify.sh
-set -eu
+set -efu
 APP_NAME=${APP_NAME:-wanwan-park}
 BRANCH=${BRANCH:-main}
 REGION=${AWS_REGION:-ap-northeast-1}
@@ -31,8 +31,12 @@ case "$app_auth/$branch_auth" in
 esac
 
 # create-deployment hands back a job id and a one-time upload URL for the zip.
-set -- $(aws amplify create-deployment --region "$REGION" --app-id "$app" --branch-name "$BRANCH" \
+upload=$(aws amplify create-deployment --region "$REGION" --app-id "$app" --branch-name "$BRANCH" \
   --query '[jobId, zipUploadUrl]' --output text)
+set -- $upload
+if [ "$#" -ne 2 ]; then
+  echo "Amplify did not return an upload URL and a job ID." >&2; exit 1
+fi
 curl -fsS -X PUT -H 'Content-Type: application/zip' --data-binary "@$work/site.zip" "$2"
 aws amplify start-deployment --region "$REGION" --app-id "$app" --branch-name "$BRANCH" --job-id "$1" >/dev/null
 echo "deploying job $1"
@@ -46,9 +50,11 @@ while :; do
 done
 domain=$(aws amplify get-app --region "$REGION" --app-id "$app" --query app.defaultDomain --output text)
 url="https://$BRANCH.$domain"
-status=$(curl -sS -o /dev/null -w '%{http_code}' "$url/")
-if [ "$status" != 401 ]; then
-  echo "Family password check expected HTTP 401, received $status" >&2
-  exit 1
-fi
+for path in / /pool.mjs /version.txt; do
+  status=$(curl -sS --max-time 20 -o /dev/null -w '%{http_code}' "$url$path")
+  if [ "$status" != 401 ]; then
+    echo "Family password check for $path expected HTTP 401, received $status" >&2
+    exit 1
+  fi
+done
 echo "$url"

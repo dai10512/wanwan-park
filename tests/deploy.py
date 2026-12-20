@@ -24,7 +24,7 @@ class PackageContents(unittest.TestCase):
 
 
 class FamilyHosting(unittest.TestCase):
-    def deploy(self, protected, response):
+    def deploy(self, protected, response, job="SUCCEED", module_response=None):
         with tempfile.TemporaryDirectory() as directory:
             work = Path(directory)
             aws = work / "aws"
@@ -39,16 +39,23 @@ case "$2" in
       *) echo False ;;
     esac ;;
   create-deployment) echo '123 https://example.invalid/upload' ;;
-  get-job) echo SUCCEED ;;
+  get-job) echo "$JOB" ;;
 esac
 """)
             curl = work / "curl"
-            curl.write_text('#!/bin/sh\necho curl >> "$CALLS"\necho "$RESPONSE"\n')
+            curl.write_text("""#!/bin/sh
+echo curl >> "$CALLS"
+case "$*" in
+  *example.invalid/pool.mjs) echo "$MODULE_RESPONSE" ;;
+  *) echo "$RESPONSE" ;;
+esac
+""")
             for command in (aws, curl):
                 command.chmod(0o755)
             calls = work / "calls"
             env = dict(os.environ, PATH=directory + ":" + os.environ["PATH"],
-                       PROTECTED=protected, RESPONSE=response, CALLS=str(calls))
+                       PROTECTED=protected, RESPONSE=response, JOB=job,
+                       MODULE_RESPONSE=module_response or response, CALLS=str(calls))
             result = subprocess.run(["sh", "scripts/deploy-amplify.sh"], cwd=ROOT,
                                     env=env, capture_output=True, text=True)
             return result, calls.read_text().splitlines()
@@ -69,6 +76,17 @@ esac
         result, _ = self.deploy("True", "200")
         self.assertNotEqual(result.returncode, 0)
         self.assertNotIn("https://main.example.invalid", result.stdout)
+
+    def test_game_module_also_requires_password(self):
+        result, _ = self.deploy("True", "401", module_response="200")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("/pool.mjs", result.stderr)
+
+    def test_failed_job_is_reported(self):
+        result, calls = self.deploy("True", "401", job="FAILED")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("FAILED", result.stderr)
+        self.assertEqual(calls.count("curl"), 1)
 
 
 if __name__ == "__main__":
