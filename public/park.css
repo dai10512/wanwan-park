@@ -37,3 +37,7 @@
 kbd{display:inline-block;min-width:1.5em;margin-right:.25em;padding:.05em .4em;border-radius:.35em;background:#fff;color:#133e67;border:2px solid #9db7c9;box-shadow:0 2px #9db7c9;font:inherit;font-size:.85em;line-height:1.25;text-align:center}
 #back{height:50px;font-size:19px;padding:0 18px}
 .guiding #walkPad p kbd{display:none}
+#walkPad button[data-move="KeyB"],#walkPad button[data-move="Space"]{position:relative}
+#walkPad button[data-move="KeyB"]::before,#walkPad button[data-move="Space"]::before{position:absolute;top:-9px;left:-6px;padding:0 5px;border-radius:6px;background:#fff;color:#133e67;border:2px solid #9db7c9;font-size:11px;line-height:1.3}
+#walkPad button[data-move="KeyB"]::before{content:"B"}
+#walkPad button[data-move="Space"]::before{content:"スペース"}

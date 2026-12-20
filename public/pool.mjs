@@ -253,8 +253,14 @@ const album=document.querySelector('#album'),guide=document.querySelector('#guid
 const stages={Digit1:'pool',Digit2:'food',Digit3:'walk',Numpad1:'pool',Numpad2:'food',Numpad3:'walk'}
 addEventListener('keydown',event=>{
   if(event.ctrlKey||event.metaKey||event.altKey) return
+  // 0 turns the sound on and off anywhere; digits never clash with the letters in the race.
+  if(event.code==='Digit0'||event.code==='Numpad0'){
+    event.preventDefault()
+    if(!event.repeat)document.querySelector('#sound').onclick()
+    return
+  }
   if(stroll.hunt.paused){
-    if(event.code==='KeyZ'){event.preventDefault();album.close()}
+    if(event.code==='KeyZ'||event.code==='Space'||event.code==='Enter'){event.preventDefault();album.close()}
     return
   }
   if(stages[event.code]){
