@@ -191,11 +191,14 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
       car.visible=carShade.visible=true
       followTo(car.position)
     }else{
+      stopMotion()
       rc=null
       car.visible=carShade.visible=false
       followTo(pos)
     }
-    rcLabel.textContent=rc?'おわる':'ラジコン'
+    rcLabel.textContent=rc?'しまう':'ラジコン'
+    throwButton.disabled=!!rc
+    document.querySelector('#directionPad').setAttribute('aria-label',rc?'ラジコンを うごかす':'あるく')
     rcButton.setAttribute('aria-pressed',String(!!rc))
     document.body.classList.toggle('rc',!!rc)
   }

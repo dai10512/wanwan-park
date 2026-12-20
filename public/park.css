@@ -38,10 +38,10 @@ kbd{display:inline-block;min-width:1.5em;margin-right:.25em;padding:.05em .4em;b
 #panel #modes{grid-column:1/-1;justify-content:center}
 #bar #panel button{justify-content:center}
 .walking #bar::before{content:"↑↓←→ で あるく";position:absolute;bottom:100%;left:50%;transform:translateX(-50%);padding:3px 10px;background:#ffffffed;border-radius:10px;font-size:12px;white-space:nowrap;pointer-events:none}
-@media(pointer:coarse){
+@media(any-pointer:coarse){
  .walking #bar::before{display:none}
  .walking #directionPad{display:grid;grid-template-columns:repeat(3,40px);gap:2px}
- #directionPad button{padding:0;justify-content:center}
+ #directionPad button{touch-action:none;padding:0;justify-content:center}
  #directionPad button:first-child{grid-column:2}
  #directionPad button:nth-child(2){grid-column:1}
 }
