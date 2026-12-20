@@ -304,7 +304,7 @@ addEventListener('keydown',event=>{
     if(event.code==='KeyZ'||event.code==='Space'||event.code==='Enter'){event.preventDefault();album.close()}
     return
   }
-  if(stages[event.code]){
+  if(stages[event.code]&&(walking||park||state!=='swimming')){
     event.preventDefault()
     if(!event.repeat)travel(stages[event.code])
     return
@@ -326,8 +326,9 @@ addEventListener('keydown',event=>{
     return
   }
   if(park||state==='finished'||state==='busy') return
-  const letter=/^Key[A-Z]$/.test(event.code)?event.code.slice(3):event.key.toUpperCase()
-  if(!/^[A-Z]$/.test(letter)) return
+  const physical=/^(?:Key([A-Z])|(?:Digit|Numpad)([0-9]))$/.exec(event.code)
+  const letter=physical?(physical[1]??physical[2]):event.key.toUpperCase()
+  if(!/^[A-Z0-9]$/.test(letter))return
   event.preventDefault()
   if(event.repeat) return
   if(!press(letter)){player.oops();return}

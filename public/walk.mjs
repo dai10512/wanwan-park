@@ -351,7 +351,9 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
     }
   }
   const held=(a,b)=>Number(keys.has(a)||keys.has(b))
-  const step=new T.Vector3()
+  const step=new T.Vector3(),previousPup=new T.Vector3(),heading=new T.Vector3()
+  const cameraTarget=new T.Vector3(),cameraArm=new T.Vector3()
+  const entrances=Object.entries(gates)
   function draw(t,delta){
     const dt=Math.min(.06,delta)
     const napUnavailable=!!(toss||destination)
@@ -415,7 +417,7 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
     }
     if(toss)toss.age+=dt
     if(blocked&&pos.distanceTo(gates[blocked])>1.8)blocked=null
-    for(const [name,point] of Object.entries(gates)){
+    for(const [name,point] of entrances){
       if(!destination&&!toss&&blocked!==name&&pos.distanceTo(point)<1.05){
         blocked=name
         active=false
@@ -440,7 +442,7 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
     const remaining=searching?pathLength-.75:pathLength-(toss?(toss.carried?1.1:.89):(walking?1.65:1.14))
     const squat=mess.update(Math.min(delta,.25),pos,pup,turn,active&&!resting&&!destination&&!toss&&!searching&&jump>1&&pet===0)
     const chasing=!squat&&remaining>.001&&(!searching||gap<3.35)
-    const before=pup.clone()
+    previousPup.copy(pup)
     if(chasing){
       let left=Math.min(remaining,dt*(searching?5.4:toss?8.2:Math.min(11,3.6+pathLength)))
       while(left>0&&trail.length){
@@ -450,18 +452,18 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
       }
     }
     if(!squat&&!searching&&!toss&&!walking&&gap<.95){
-      const away=pup.clone().sub(pos)
+      const away=heading.subVectors(pup,pos)
       if(away.lengthSq()<.001)away.set(1,0,0)
       pup.addScaledVector(away.normalize(),dt*2)
     }
-    if(!chasing&&!nav.clear(pup.x,pup.z))pup.copy(before)
-    const moving=pup.distanceTo(before)>.001
+    if(!chasing&&!nav.clear(pup.x,pup.z))pup.copy(previousPup)
+    const moving=pup.distanceToSquared(previousPup)>.000001
     animateLife(t,searching,pup,pos)
     if(searching&&!drag&&gap>1.6&&!held('KeyQ','KeyE')){
       const angle=Math.atan2(pos.x-pup.x,pos.z-pup.z)
       yaw+=Math.atan2(Math.sin(angle-yaw),Math.cos(angle-yaw))*Math.min(1,dt*3.8)
     }
-    const dir=(moving?pup:toss&&!toss.carried?toss.end:pos).clone().sub(moving?before:pup)
+    const dir=heading.subVectors(moving?pup:toss&&!toss.carried?toss.end:pos,moving?previousPup:pup)
     const angle=Math.atan2(-dir.z,dir.x)
     if(!squat)turn+=Math.atan2(Math.sin(angle-turn),Math.cos(angle-turn))*Math.min(1,dt*12)
     const {dog,head,eyes,legs,tail,tongue}=dogPose(10,moving?1.65:0,t,dt)
@@ -579,10 +581,10 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
     camera.position.set(pos.x+radius*Math.sin(yaw)*Math.cos(pitch),1+radius*Math.sin(pitch),pos.z+radius*Math.cos(yaw)*Math.cos(pitch))
     camera.lookAt(pos.x,1,pos.z)
     if(toss){
-      const mid=pos.clone().lerp(pup,.37)
+      const mid=cameraTarget.lerpVectors(pos,pup,.37)
       const amount=Math.min(1,toss.age*2)
       const extra=Math.min(7,gap*.65)*amount
-      camera.position.addScaledVector(camera.position.clone().sub(pos).normalize(),extra)
+      camera.position.addScaledVector(cameraArm.subVectors(camera.position,pos).normalize(),extra)
       camera.lookAt(mid.x,1,mid.z)
     }
     for(const o of obstacles){

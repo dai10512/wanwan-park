@@ -15,10 +15,6 @@
  #stickers li{min-height:80px}
 }
 
-/* Following the dog to a treasure: one clear instruction instead of the key list. */
-.guiding #walkPad p{font-size:0;background:#ffcf42;color:#744213}
-.guiding #walkPad p::after{content:"↑ を おしつづけてね";font-size:20px}
-.guiding #walkPad p kbd{display:none}
 
 /* Key caps that tell a child which key to press. */
 kbd{display:inline-block;min-width:1.5em;margin-right:.25em;padding:.05em .4em;border-radius:.35em;background:#fff;color:#133e67;border:2px solid #9db7c9;box-shadow:0 2px #9db7c9;font:inherit;font-size:.85em;line-height:1.25;text-align:center}
@@ -78,3 +74,15 @@ kbd{display:inline-block;min-width:1.5em;margin-right:.25em;padding:.05em .4em;b
 #startupError h1{font-size:22px}
 #startupError button{width:auto;height:auto;padding:8px 16px;font-size:16px}
 .load-failed header,.load-failed footer,.load-failed canvas{display:none}
+
+#keyboard .zero{position:relative}
+#keyboard .zero::after{
+  content:"";position:absolute;left:46%;top:14%;height:72%;width:.09em;
+  background:currentColor;transform:rotate(28deg);pointer-events:none
+}
+.walking #bar{max-width:min(96vw,600px)}
+#walkPad button{padding-inline:9px}
+#walkPad #nap[aria-pressed="true"]{background:#e2dbfa;color:#433a77}
+@media(pointer:fine){
+ .guiding #bar::before{content:"↑ を おして ついていこう";background:#fff1be}
+}

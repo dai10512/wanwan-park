@@ -15,7 +15,13 @@
 
 ## 家族で利用する
 
-Amplify のアクセス制御でアプリ全体または公開ブランチにパスワード保護を設定します。デプロイスクリプトはアップロード前に設定を確認します。初回はアプリとブランチの作成後に止まるので、保護を設定してから再実行してください。
+初回は下のコマンドでアプリとブランチを作ります。保護が未設定なら、ゲームをアップロードする前に止まります。
+
+1. AWS Amplify Hosting の `wanwan-park` を開き、**Hosting → Access control → Manage access** を選びます。
+2. **Manage access for all branches** を有効にし、家族で使うユーザー名とパスワードを設定して保存します。
+3. 同じコマンドをもう一度実行します。表示された URL をプライベートブラウズで開き、家族用の認証情報でゲームを開始できることを確かめます。
+
+このスクリプトは `aws amplify` を使います。画面の設定手順は [AWS Amplify Hosting の公式ガイド](https://docs.aws.amazon.com/amplify/hosting/userguide/access-control.html) にあります。
 
 ## 公開する
 
