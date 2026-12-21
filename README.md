@@ -10,6 +10,8 @@
 
 画面上のボタンか、キーボードで操作します（全画面にキー操作あり）。
 
+スマホでは、左下の矢印で歩き、右下のボタンで犬と遊びます。場所の移動（プール・ごはん・おさんぽ）、ずかん、きせかえ、おとは左上の「メニュー」にまとめています（キーボードでは M）。
+
 | あそび | 内容 |
 |---|---|
 | 1 プール | キーボードのキーを順に押して、15 秒でゴールを目指す犬のレース。相手の速さは勝ち負けに合わせて変わる |
@@ -44,6 +46,7 @@ python3 server.py
 node tests/park.mjs
 node tests/wardrobe.mjs
 node tests/cleanup.mjs
+node tests/menu.mjs
 python3 -m unittest tests/deploy.py
 ```
 
@@ -58,6 +61,7 @@ python3 -m unittest tests/deploy.py
 | `public/bedtime.mjs`, `fetch.mjs`, `race.mjs`, `garden.mjs`, `cleanup.mjs` | 各あそびのロジック |
 | `public/treasure.mjs` | ずかん（localStorage） |
 | `public/wardrobe.mjs`, `wallet.mjs`, `rewards.mjs` | きせかえ、ほね（通貨）、ごほうびの演出 |
+| `public/menu.mjs` | 左上のメニュー（開け閉めとキー操作） |
 | `public/live.mjs` | 版が変わったときの自動読み直し |
 | `public/three.mjs` | Three.js（同梱） |
 | `server.py` | ローカル用の静的サーバー |

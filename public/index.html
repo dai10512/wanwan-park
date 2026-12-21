@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ja">
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>わんわんパーク</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -52,34 +52,6 @@ article .hit{background:#00865e;box-shadow:0 0 0 .2cqw white}
 .hit::after{color:#00865e;content:"✓"}
 @keyframes shake{25%,75%{translate:-.45cqw}50%{translate:.45cqw}}
 
-/* Park controls */
-#bar{position:fixed;z-index:3;top:8px;left:8px;right:8px;margin:0;display:flex;align-items:center;gap:8px;padding:6px;background:#ffffffe8;border-radius:26px;box-shadow:0 4px #133e6722;font-family:"Hiragino Maru Gothic ProN","Yu Gothic",system-ui,sans-serif}
-#modes{display:flex;gap:4px}
-#modes a,#bar button{display:flex;align-items:center;height:42px;padding:0 14px;border-radius:21px;font-size:17px;letter-spacing:0;white-space:nowrap}
-#modes a{color:#133e67;text-decoration:none;background:#e7f3f9}
-#modes a[aria-current]{background:#116d91;color:white}
-#bar button{width:auto;border:0;box-shadow:0 3px #133e6733;background:#e7f3f9;color:#133e67}
-#bar button:active{transform:translateY(2px);box-shadow:0 1px #133e6733}
-#back{background:#ffdb54!important;color:#673814!important}
-#guide{background:#036951!important;color:white!important}
-#back[hidden],#guide[hidden],#book,#guide{display:none!important}
-.walking #book,.walking #guide:not([hidden]){display:flex!important}
-/* Push the extras to the right: after the picker while walking, after "もどる" in a game. */
-.walking #modes,#back{margin-right:auto}
-@media(max-width:820px){
- #bar{gap:4px;padding:4px}
- #modes a,#bar button{height:36px;padding:0 8px;font-size:13px}
-}
-
-footer{z-index:3;pointer-events:none}
-#bar,#prompt,#feed{pointer-events:auto}
-#bar{position:static;margin:auto;width:fit-content;max-width:98%;flex-wrap:wrap;justify-content:center}
-#walkPad,.walking header,.walking #keyboard{display:none}
-.walking #walkPad{display:flex;justify-content:center;flex-wrap:wrap;align-items:center;gap:4px;flex-basis:100%;padding-top:5px;border-top:1px solid #d0e2e9}
-.walking #modes,#bar #bones{margin:0}
-#walkPad em{font-style:normal}
-#bar button.held{background:#ffdf66}
-@media(max-width:620px){#bar{gap:3px}#bar button,#bar a{padding:0 7px;height:33px}#bar kbd{display:none}}
 /* Food */
 .food i,.food #keyboard{display:none}
 .food aside div{background:#f78a34}
@@ -97,12 +69,18 @@ footer{z-index:3;pointer-events:none}
 <div id="prompt"><span></span><button hidden><kbd>スペース</kbd>もういちど</button></div>
 <button hidden id="feed"><kbd>スペース</kbd>おやつを あげる</button>
 <p id="bedtimeHint" role="status" hidden></p>
+<nav id="directionPad" aria-label="あるく"><button data-move="ArrowUp" aria-label="うえ">↑</button><button data-move="ArrowLeft" aria-label="ひだり">←</button><button data-move="ArrowDown" aria-label="した">↓</button><button data-move="ArrowRight" aria-label="みぎ">→</button></nav>
 <nav id="walkPad" aria-label="いぬと あそぶ"><button data-move="KeyB"><kbd>B</kbd><em>ボール</em></button><button data-move="KeyN"><kbd>N</kbd>なでる</button><button data-move="Space"><kbd>スペース</kbd>ジャンプ</button><button id="nap"><kbd>H</kbd><em>おひるね</em></button><button id="rc" aria-pressed="false"><kbd>R</kbd><em>ラジコン</em></button><button id="guide">たからさがし</button></nav>
-<nav id="panel" aria-label="あそびと せってい">
-<nav id="modes" aria-label="あそびをえらぶ"><a href="?stage=pool"><kbd>1</kbd>プール</a><a href="?stage=food"><kbd>2</kbd>ごはん</a><a href="?stage=walk"><kbd>3</kbd>おさんぽ</a></nav>
-<button id="book">ずかん</button><button id="dress"><kbd>K</kbd>きせかえ</button><button id="sound" aria-label="おと">おと</button><strong id="bones">🦴 0</strong></nav>
-<nav id="directionPad" aria-label="あるく"><button data-move="ArrowUp">↑</button><button data-move="ArrowLeft">←</button><button data-move="ArrowDown">↓</button><button data-move="ArrowRight">→</button></nav>
 </div></footer>
+<nav id="top" aria-label="メニュー"><button id="menuButton" aria-haspopup="dialog" aria-controls="menu"><kbd>M</kbd>メニュー</button><strong id="bones">🦴 0</strong></nav>
+<dialog id="menu" aria-labelledby="menuTitle">
+<h2 id="menuTitle">メニュー</h2>
+<h3>ばしょ</h3>
+<nav id="modes" aria-label="あそびをえらぶ"><a href="?stage=pool"><kbd>1</kbd>プール</a><a href="?stage=food"><kbd>2</kbd>ごはん</a><a href="?stage=walk"><kbd>3</kbd>おさんぽ</a></nav>
+<h3>あそびと せってい</h3>
+<nav id="panel" aria-label="あそびと せってい"><button id="book">ずかん</button><button id="dress"><kbd>K</kbd>きせかえ</button><button id="sound" aria-label="おと">おと</button></nav>
+<button id="closeMenu">とじる</button>
+</dialog>
 
 <dialog id="closet" aria-labelledby="closetTitle"><h2 id="closetTitle">きせかえ</h2><p id="closetBones"></p><nav id="slots"></nav><canvas id="closetView"></canvas><ul id="clothes"></ul><p id="closetMessage"></p><button id="closeCloset">とじる</button></dialog>
 <dialog id="album" aria-labelledby="bookTitle">
@@ -121,6 +99,7 @@ footer{z-index:3;pointer-events:none}
 <script type="module">
 try{
   await import('./pool.mjs')
+  import('./menu.mjs').catch(console.warn)
   import('./live.mjs').catch(console.warn)
 }catch(error){
   console.error(error)
