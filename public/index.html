@@ -70,24 +70,24 @@ article .hit{background:#00865e;box-shadow:0 0 0 .2cqw white}
 <button hidden id="feed"><kbd>スペース</kbd>おやつを あげる</button>
 <p id="bedtimeHint" role="status" hidden></p>
 <nav id="directionPad" aria-label="あるく"><button data-move="ArrowUp" aria-label="うえ">↑</button><button data-move="ArrowLeft" aria-label="ひだり">←</button><button data-move="ArrowDown" aria-label="した">↓</button><button data-move="ArrowRight" aria-label="みぎ">→</button></nav>
-<nav id="walkPad" aria-label="いぬと あそぶ"><button data-move="KeyB"><kbd>B</kbd><em>ボール</em></button><button data-move="KeyN"><kbd>N</kbd>なでる</button><button data-move="Space"><kbd>スペース</kbd>ジャンプ</button><button id="nap"><kbd>H</kbd><em>おひるね</em></button><button id="rc" aria-pressed="false"><kbd>R</kbd><em>ラジコン</em></button><button id="guide">たからさがし</button></nav>
+<nav id="walkPad" aria-label="いぬと あそぶ"><button data-move="KeyB"><kbd data-yomi="びー">B</kbd><em>ボール</em></button><button data-move="KeyN"><kbd data-yomi="えぬ">N</kbd>なでる</button><button data-move="Space"><kbd>スペース</kbd>ジャンプ</button><button id="nap"><kbd data-yomi="えいち">H</kbd><em>おひるね</em></button><button id="rc" aria-pressed="false"><kbd data-yomi="あーる">R</kbd><em>ラジコン</em></button><button id="guide">たからさがし</button></nav>
 </div></footer>
-<nav id="top" aria-label="メニュー"><button id="menuButton" aria-haspopup="dialog" aria-controls="menu"><kbd>M</kbd>メニュー</button><strong id="bones">🦴 0</strong></nav>
+<nav id="top" aria-label="メニュー"><button id="menuButton" aria-haspopup="dialog" aria-controls="menu"><kbd data-yomi="えむ">M</kbd>メニュー</button><button id="back"><kbd data-yomi="えすけーぷ">Esc</kbd>もどる</button><strong id="bones">🦴 0</strong></nav>
 <dialog id="menu" aria-labelledby="menuTitle">
 <h2 id="menuTitle">メニュー</h2>
 <h3>ばしょ</h3>
-<nav id="modes" aria-label="あそびをえらぶ"><a href="?stage=pool"><kbd>1</kbd>プール</a><a href="?stage=food"><kbd>2</kbd>ごはん</a><a href="?stage=walk"><kbd>3</kbd>おさんぽ</a></nav>
-<h3>あそびと せってい</h3>
-<nav id="panel" aria-label="あそびと せってい"><button id="book">ずかん</button><button id="dress"><kbd>K</kbd>きせかえ</button><button id="sound" aria-label="おと">おと</button></nav>
-<button id="closeMenu">とじる</button>
+<nav id="modes" aria-label="あそびをえらぶ"><a href="?stage=pool">プール</a><a href="?stage=food">ごはん</a><a href="?stage=walk">おさんぽ</a></nav>
+<h3 id="panelTitle">あそび</h3>
+<nav id="panel" aria-label="あそび"><button id="book">ずかん</button><button id="dress"><kbd data-yomi="けー">K</kbd>きせかえ</button></nav>
+<button id="closeMenu"><kbd data-yomi="えすけーぷ">Esc</kbd>とじる</button>
 </dialog>
 
-<dialog id="closet" aria-labelledby="closetTitle"><h2 id="closetTitle">きせかえ</h2><p id="closetBones"></p><nav id="slots"></nav><canvas id="closetView"></canvas><ul id="clothes"></ul><p id="closetMessage"></p><button id="closeCloset">とじる</button></dialog>
+<dialog id="closet" aria-labelledby="closetTitle"><h2 id="closetTitle">きせかえ</h2><p id="closetBones"></p><nav id="slots"></nav><canvas id="closetView"></canvas><ul id="clothes"></ul><p id="closetMessage"></p><button id="closeCloset"><kbd data-yomi="えすけーぷ">Esc</kbd>とじる</button></dialog>
 <dialog id="album" aria-labelledby="bookTitle">
 <h2 id="bookTitle">おさんぽ ずかん</h2>
 <p id="prize"></p>
 <ul id="stickers"></ul>
-<button id="closeBook"><kbd>Z</kbd> とじる</button>
+<button id="closeBook"><kbd data-yomi="ぜっと">Z</kbd> とじる</button>
 </dialog>
 <address id="notice" role="status" hidden></address>
 <section id="startupError" role="alert" hidden>

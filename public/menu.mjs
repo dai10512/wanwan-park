@@ -1,4 +1,4 @@
-// The menu gathers places and settings (プール・ごはん・おさんぽ, ずかん, きせかえ, おと),
+// The menu gathers places and things to open (プール・ごはん・おさんぽ, ずかん, きせかえ),
 // so the bottom of the screen keeps only the buttons for playing with the dog.
 export function setupMenu(doc=document,target=globalThis){
   const menu=doc.querySelector('#menu')

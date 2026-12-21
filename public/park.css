@@ -16,8 +16,9 @@
 }
 
 
-/* Key caps that tell a child which key to press. */
-kbd{display:inline-block;min-width:1.5em;margin-right:.25em;padding:.05em .4em;border-radius:.35em;background:#fff;color:#133e67;border:2px solid #9db7c9;box-shadow:0 2px #9db7c9;font:inherit;font-size:.85em;line-height:1.25;text-align:center}
+/* Small key caps that tell a child which key to press. data-yomi is the reading in hiragana, shown above the letter. */
+kbd{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;vertical-align:middle;min-width:1.7em;margin-right:.25em;padding:.1em .4em;border-radius:.35em;background:#fff;color:#133e67;border:2px solid #9db7c9;box-shadow:0 2px #9db7c9;font:inherit;font-size:.85em;line-height:1.15;text-align:center;white-space:nowrap}
+kbd[data-yomi]::before{content:attr(data-yomi);font-size:10px;line-height:1.1;letter-spacing:0;color:#496a82}
 
 
 #closet{width:min(92vw,560px);max-height:85vh;overflow:auto;border:5px solid white;border-radius:28px;background:#fffbeb;text-align:center;color:#174467}#closet::backdrop{background:#10395787;backdrop-filter:blur(4px)}#slots{display:flex;justify-content:center;gap:6px}#slots button,#clothes button,#closeCloset{width:auto;height:auto;padding:8px 12px;font-size:16px;letter-spacing:0;border:0;border-radius:12px;background:#e5f3ff;box-shadow:none}#slots [aria-current="true"],#clothes [aria-current="true"]{background:#ffdd6b}#clothes{display:grid;grid-template-columns:repeat(2,1fr);gap:7px;padding:0;list-style:none}#closetView{position:static;width:100%;height:160px;pointer-events:none}#closetMessage{min-height:1.5em}
@@ -43,20 +44,22 @@ kbd{display:inline-block;min-width:1.5em;margin-right:.25em;padding:.05em .4em;b
 
 /* ===== Controls =====
    Phones first: the 3D park keeps the middle of the screen.
-   Top: the menu button (places, ずかん, きせかえ, おと) and the bones.
+   Top: the menu button (places, ずかん, きせかえ), もどる in the pool and food corner, and the bones.
    Bottom: the walking pad under the left thumb and the play buttons under the right thumb.
    New things to do go into #walkPad; new places or settings go into the menu grid. */
 :root{--edge-l:max(10px,env(safe-area-inset-left));--edge-r:max(10px,env(safe-area-inset-right));--edge-b:max(10px,env(safe-area-inset-bottom));--edge-t:max(8px,env(safe-area-inset-top))}
-@media(hover:none){#top kbd,#menu kbd,#bar kbd{display:none}}
+@media(hover:none){#top kbd,#menu kbd,#bar kbd,#closet kbd,#album kbd{display:none}}
 body:not(.walking) #menuButton kbd{display:none}
 
 /* Top row */
-#top{position:fixed;z-index:3;top:var(--edge-t);left:var(--edge-l);right:var(--edge-r);margin:0;display:flex;justify-content:space-between;align-items:center;pointer-events:none}
+#top{position:fixed;z-index:3;top:var(--edge-t);left:var(--edge-l);right:var(--edge-r);margin:0;display:flex;gap:8px;align-items:center;pointer-events:none}
 #top>*{pointer-events:auto}
-#menuButton{display:flex;align-items:center;gap:6px;width:auto;height:46px;padding:0 16px 0 12px;font-size:17px;letter-spacing:0;color:#133e67;background:#fffffff0;border:0;border-radius:23px;box-shadow:0 3px #133e6733}
+#menuButton,#back{display:flex;align-items:center;gap:6px;width:auto;height:46px;padding:0 16px 0 12px;font-size:17px;letter-spacing:0;color:#133e67;background:#fffffff0;border:0;border-radius:23px;box-shadow:0 3px #133e6733}
 #menuButton::before{content:"☰";content:"☰"/"";font-size:22px;line-height:1}
-#menuButton:active{transform:translateY(2px);box-shadow:0 1px #133e6733}
-#bones{white-space:nowrap;font-size:18px;padding:9px 14px;border-radius:23px;background:#fff1bf;color:#744b13;box-shadow:0 3px #744b1333}
+#back::before{content:"←";content:"←"/"";font-size:20px;line-height:1}
+.walking #back{display:none}
+#menuButton:active,#back:active{transform:translateY(2px);box-shadow:0 1px #133e6733}
+#bones{margin-left:auto;white-space:nowrap;font-size:18px;padding:9px 14px;border-radius:23px;background:#fff1bf;color:#744b13;box-shadow:0 3px #744b1333}
 #bones.bounce{animation:bonepop .35s ease-out}@keyframes bonepop{50%{transform:scale(1.2)}}@media(prefers-reduced-motion:reduce){#bones.bounce{animation:none}}
 /* The race timer sits under the top row when the screen is too narrow for both. */
 @media(max-width:720px){header{top:calc(var(--edge-t) + 56px)}}
@@ -67,6 +70,7 @@ body:not(.walking) #menuButton kbd{display:none}
 #menu h2{margin:0;font-size:22px}
 #menu h3{margin:14px 0 8px;font-size:14px;color:#5d7487}
 #modes,#panel{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#panel{grid-template-columns:repeat(2,1fr)}
 #modes a,#panel button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:auto;height:auto;min-height:80px;padding:8px 4px;border:0;border-radius:18px;background:#e7f3f9;color:#133e67;font-size:16px;letter-spacing:0;text-decoration:none;box-shadow:0 3px #133e6726;cursor:pointer}
 #modes a::before,#panel button::before{font-size:30px;line-height:1}
 #modes a[href$="pool"]::before{content:"💦";content:"💦"/""}
@@ -78,9 +82,10 @@ body:not(.walking) #menuButton kbd{display:none}
 #modes a:active,#panel button:active{transform:translateY(2px);box-shadow:0 1px #133e6726}
 #menu kbd{margin:0}
 /* The picture book and dress-up belong to the park walk. */
-#panel #book,#panel #dress{display:none}
-.walking #panel #book,.walking #panel #dress{display:flex}
-#closeMenu{margin-top:16px;width:auto;height:46px;padding:0 24px;font-size:16px;letter-spacing:0;border:3px solid #fff;border-radius:24px;box-shadow:0 4px #1547663b}
+body:not(.walking) #panelTitle,body:not(.walking) #panel{display:none}
+/* "ずかん 0 / 10" stays on one line inside its tile. */
+#panel #book{font-size:13px;white-space:nowrap}
+#closeMenu{display:inline-flex;align-items:center;gap:6px;margin-top:16px;width:auto;height:46px;padding:0 24px;font-size:16px;letter-spacing:0;border:3px solid #fff;border-radius:24px;box-shadow:0 4px #1547663b}
 
 /* Bottom: races and food use a small centred bar. */
 footer{z-index:3;pointer-events:none}
@@ -104,7 +109,7 @@ body:not(.walking):not(.food) #bar:not(:has(#prompt button:not([hidden]))){displ
 
 .walking #walkPad{grid-area:act;display:grid;grid-template-columns:repeat(2,min(88px,22vw));gap:8px}
 /* Labels change while playing (とってきて！, しまう, さがすのを やめる), so they may wrap onto two lines. */
-#walkPad button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:auto;min-width:min(80px,20vw);height:auto;min-height:58px;padding:5px 6px;border:0;border-radius:20px;background:#fffffff0;color:#133e67;font-size:14px;line-height:1.1;letter-spacing:0;word-break:keep-all;overflow-wrap:anywhere;box-shadow:0 4px #133e6733}
+#walkPad button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:auto;min-width:min(80px,20vw);height:auto;min-height:58px;padding:5px 2px;border:0;border-radius:20px;background:#fffffff0;color:#133e67;font-size:13px;line-height:1.1;letter-spacing:0;word-break:keep-all;overflow-wrap:anywhere;box-shadow:0 4px #133e6733}
 #walkPad button[hidden]{display:none}
 #walkPad button::before{font-size:22px;line-height:1}
 #walkPad [data-move="KeyB"]::before{content:"🎾";content:"🎾"/""}
@@ -114,7 +119,8 @@ body:not(.walking):not(.food) #bar:not(:has(#prompt button:not([hidden]))){displ
 #walkPad #rc::before{content:"🚗";content:"🚗"/""}
 #walkPad #guide::before{content:"🗺️";content:"🗺️"/""}
 #walkPad em{font-style:normal}
-#walkPad kbd{position:absolute;top:-7px;left:-4px;margin:0;font-size:11px}
+/* With a keyboard the key cap sits on top of the picture, so the button grows a little. */
+#walkPad kbd{order:-1;margin:0 0 2px;font-size:12px}
 #walkPad button:active{transform:translateY(3px);box-shadow:0 1px #133e6733}
 #walkPad button.held{background:#ffdf66}
 #walkPad button:disabled{opacity:.55}
@@ -141,4 +147,5 @@ body:not(.walking):not(.food) #bar:not(:has(#prompt button:not([hidden]))){displ
  .walking #walkPad{grid-template-columns:repeat(3,auto)}
 }
 
+#closeCloset kbd,#closeBook kbd{vertical-align:middle}
 #top button:focus-visible,#menu a:focus-visible,#menu button:focus-visible,#bar button:focus-visible{outline:3px solid #125983;outline-offset:2px}
