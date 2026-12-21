@@ -1,0 +1,71 @@
+# IAM role that GitHub Actions assumes (OIDC, no stored keys) to publish wanwan-park to Amplify.
+# Only the main branch of dai10512/wanwan-park can assume it, and it can only upload new versions
+# of the one Amplify app. See docs/deploy.md for the command that creates this stack.
+AWSTemplateFormatVersion: "2010-09-09"
+Description: GitHub Actions deploy role for wanwan-park (Amplify Hosting)
+
+Parameters:
+  AmplifyAppId:
+    Type: String
+    Description: The Amplify app ID of wanwan-park (aws amplify list-apps)
+  CreateOidcProvider:
+    Type: String
+    AllowedValues: ["true", "false"]
+    Default: "true"
+    Description: Set to false if this AWS account already has the token.actions.githubusercontent.com provider
+  Repository:
+    Type: String
+    Default: dai10512/wanwan-park
+
+Conditions:
+  MakeProvider: !Equals [!Ref CreateOidcProvider, "true"]
+
+Resources:
+  GitHubOidcProvider:
+    Type: AWS::IAM::OIDCProvider
+    Condition: MakeProvider
+    Properties:
+      Url: https://token.actions.githubusercontent.com
+      ClientIdList: [sts.amazonaws.com]
+
+  DeployRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: wanwan-park-github-deploy
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Federated: !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:oidc-provider/token.actions.githubusercontent.com
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                token.actions.githubusercontent.com:aud: sts.amazonaws.com
+                token.actions.githubusercontent.com:sub: !Sub repo:${Repository}:ref:refs/heads/main
+      Policies:
+        - PolicyName: amplify-upload
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: FindApp
+                Effect: Allow
+                Action: amplify:ListApps
+                Resource: "*"
+              - Sid: UploadNewVersion
+                Effect: Allow
+                Action:
+                  - amplify:GetApp
+                  - amplify:GetBranch
+                  - amplify:CreateDeployment
+                  - amplify:StartDeployment
+                  - amplify:GetJob
+                Resource:
+                  - !Sub arn:${AWS::Partition}:amplify:${AWS::Region}:${AWS::AccountId}:apps/${AmplifyAppId}
+                  - !Sub arn:${AWS::Partition}:amplify:${AWS::Region}:${AWS::AccountId}:apps/${AmplifyAppId}/*
+
+Outputs:
+  RoleArn:
+    Description: Put this in the GitHub repository variable AWS_ROLE_ARN
+    Value: !GetAtt DeployRole.Arn

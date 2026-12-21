@@ -1,0 +1,58 @@
+# Test every pull request; after a merge to main, publish public/ to AWS Amplify Hosting.
+# Publishing needs the repository variable AWS_ROLE_ARN (see docs/deploy.md).
+# Until it is set, the deploy job is skipped and only the tests run.
+name: test-and-deploy
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Game tests
+        run: |
+          node tests/park.mjs
+          node tests/park.mjs --tap
+          node tests/park.mjs --guide
+          node tests/park.mjs --slow
+          node tests/wardrobe.mjs
+          node tests/cleanup.mjs
+          node tests/menu.mjs
+      - name: Packaging tests
+        run: python3 -m unittest tests/deploy.py
+
+  deploy:
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.AWS_ROLE_ARN != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # One deploy at a time; a newer merge waits instead of cancelling a running upload.
+    concurrency:
+      group: amplify-main
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ap-northeast-1
+      # Open pages reload when version.txt changes, so every deploy gets its own version.
+      - name: Stamp the version
+        run: echo "$(date -u +%Y-%m-%d) ${GITHUB_SHA::7}" > public/version.txt
+      - name: Publish to Amplify
+        run: sh scripts/deploy-amplify.sh
