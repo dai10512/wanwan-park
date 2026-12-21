@@ -1,0 +1,83 @@
+# IAM role that GitHub Actions assumes (OIDC, no stored keys) to publish wanwan-park
+# with `aws amplifygen3 deploy --prebuilt`. Only the main branch of the repository can assume it,
+# and it can only upload and deploy to the one app's production environment.
+# See docs/deploy.md for the command that creates this stack.
+AWSTemplateFormatVersion: "2010-09-09"
+Description: GitHub Actions deploy role for wanwan-park (AWS Amplify, amplifygen3)
+
+Parameters:
+  AppName:
+    Type: String
+    Default: wanwan-park
+  EnvironmentName:
+    Type: String
+    Default: production
+  Repository:
+    Type: String
+    Default: dai10512/wanwan-park
+  CreateOidcProvider:
+    Type: String
+    AllowedValues: ["true", "false"]
+    Default: "true"
+    Description: Set to false if this AWS account already has the token.actions.githubusercontent.com provider
+
+Conditions:
+  MakeProvider: !Equals [!Ref CreateOidcProvider, "true"]
+
+Resources:
+  GitHubOidcProvider:
+    Type: AWS::IAM::OIDCProvider
+    Condition: MakeProvider
+    Properties:
+      Url: https://token.actions.githubusercontent.com
+      ClientIdList: [sts.amazonaws.com]
+
+  DeployRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: wanwan-park-github-deploy
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Federated: !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:oidc-provider/token.actions.githubusercontent.com
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                token.actions.githubusercontent.com:aud: sts.amazonaws.com
+                token.actions.githubusercontent.com:sub: !Sub repo:${Repository}:ref:refs/heads/main
+      Policies:
+        - PolicyName: amplifygen3-deploy
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              # These actions have no resource type in IAM, so they cannot be narrowed to one app.
+              - Sid: UploadAndFind
+                Effect: Allow
+                Action:
+                  - amplifygen3:ListApps
+                  - amplifygen3:CreateSourceUpload
+                  - amplifygen3:GetSourceUpload
+                Resource: "*"
+              - Sid: ReadApp
+                Effect: Allow
+                Action:
+                  - amplifygen3:GetApp
+                  - amplifygen3:ListEnvironments
+                Resource: !Sub arn:${AWS::Partition}:amplifygen3:${AWS::Region}:${AWS::AccountId}:app/${AppName}
+              - Sid: DeployProduction
+                Effect: Allow
+                Action:
+                  - amplifygen3:GetEnvironment
+                  - amplifygen3:CreateDeployment
+                  - amplifygen3:GetDeployment
+                Resource:
+                  - !Sub arn:${AWS::Partition}:amplifygen3:${AWS::Region}:${AWS::AccountId}:app/${AppName}/environment/${EnvironmentName}
+                  - !Sub arn:${AWS::Partition}:amplifygen3:${AWS::Region}:${AWS::AccountId}:app/${AppName}/environment/${EnvironmentName}/*
+
+Outputs:
+  RoleArn:
+    Description: Put this in the GitHub repository variable AWS_ROLE_ARN
+    Value: !GetAtt DeployRole.Arn
