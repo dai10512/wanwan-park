@@ -303,6 +303,7 @@ addEventListener('keydown',event=>{
   if((event.code==='Space'||event.code==='Enter')&&event.target?.matches?.('button:focus-visible,a:focus-visible'))return
   if(stroll.hunt.paused){
     if(event.code==='KeyZ'||event.code==='Space'||event.code==='Enter'){event.preventDefault();album.close()}
+    else if(event.code==='ArrowDown'||event.code==='ArrowUp'){event.preventDefault();album.scrollBy?.(0,event.code==='ArrowDown'?120:-120)}
     return
   }
   if(!walking&&event.code==='Escape'){event.preventDefault();travel('walk');return}

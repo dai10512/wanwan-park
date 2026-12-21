@@ -34,7 +34,7 @@ function el(){
  return obj
 }
 const select=q=>cache[q]??=el()
-const pads=['KeyB','KeyN','Space','ArrowUp','ArrowLeft','ArrowDown','ArrowRight'].map(code=>{
+const pads=['KeyN','ArrowUp','ArrowLeft','ArrowDown','ArrowRight'].map(code=>{
  const pad=select('[data-move="'+code+'"]')
  pad.dataset.move=code
  pad.setPointerCapture=noop
@@ -109,15 +109,15 @@ for(const x of [350,890]){
  c.onpointerdown(tap(x,365))
  c.onpointerup(tap(x,365))
  assert(!m.safeToRefresh(),'no update while fetching')
- assert.equal(select('[data-move="KeyB"]').textContent,'とってきて！')
+ assert(document.body.classList.contains('fetching'),'the dog is fetching')
  run(300)
- assert.equal(select('[data-move="KeyB"]').textContent,'ボール')
+ assert(!document.body.classList.contains('fetching'),'the fetch is over')
 }
 c.onpointerdown(tap(350,365));c.onpointermove(tap(400,365));c.onpointerup(tap(400,365))
-assert.equal(select('[data-move="KeyB"]').textContent,'ボール')
+assert(!document.body.classList.contains('fetching'),'the fetch is over')
 c.onpointerdown(tap(400,365));c.onpointermove(tap(350,365));c.onpointerup(tap(350,365))
-key('KeyB');key('KeyB','keyup');key('ArrowRight');run(60);key('ArrowRight','keyup');run(220)
-assert.equal(select('[data-move="KeyB"]').textContent,'ボール')
+c.onpointerdown(tap(350,365));c.onpointerup(tap(350,365));key('ArrowRight');run(60);key('ArrowRight','keyup');run(220)
+assert(!document.body.classList.contains('fetching'),'the fetch is over')
 for(const index of [0,1,0]){
  modes[index].onclick({preventDefault:noop})
  run(320)
@@ -134,11 +134,11 @@ key('ArrowUp');run(120);key('ArrowUp','keyup')
 assert(!m.walking&&!m.park)
 key('Escape');run(10)
 for(const dir of ['ArrowDown','ArrowLeft','ArrowRight','ArrowDown','ArrowRight','ArrowLeft']){
- key('KeyB');key('KeyB','keyup')
+ c.onpointerdown(tap(350,365));c.onpointerup(tap(350,365))
  key(dir);run(100);key(dir,'keyup')
  key('KeyQ');run(30);key('KeyQ','keyup')
  run(260)
- assert.equal(select('[data-move="KeyB"]').textContent,'ボール')
+ assert(!document.body.classList.contains('fetching'),'the fetch is over')
 }
 console.log('walk-in and moving fetch OK')
 
@@ -190,7 +190,6 @@ console.log('nap OK')
 const rc=select('#rc'),before=m.stroll.spots
 key('KeyR');run(30)
 assert.equal(rc.textContent,'しまう')
-assert.equal(pads[0].disabled,true)
 assert(m.stroll.spots.car,'the car appears beside the owner')
 const carStart=m.stroll.spots.car
 key('ArrowDown');run(150);key('ArrowDown','keyup');run(120)
@@ -214,7 +213,6 @@ rc.click()
 run(60)
 rightPad.onlostpointercapture()
 run(240)
-assert.equal(pads[0].disabled,false)
 assert(m.stroll.spots.owner.distanceTo(before.owner)<.01,'held touch does not move owner after parking')
 assert.equal(rc.textContent,'ラジコン')
 const back=m.stroll.spots

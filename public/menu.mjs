@@ -23,6 +23,20 @@ export function setupMenu(doc=document,target=globalThis){
   target.addEventListener('keydown',event=>{
     if(menu.open){
       if(event.code==='Escape'){event.preventDefault();close()}
+      // Arrows walk through the tiles, so the whole menu works without a mouse.
+      const move={ArrowDown:1,ArrowRight:1,ArrowUp:-1,ArrowLeft:-1}[event.code]
+      if(move){
+        event.preventDefault()
+        const tiles=[...menu.querySelectorAll('a,button')].filter(tile=>tile.offsetParent!==null)
+        const at=tiles.indexOf(doc.activeElement)
+        if(tiles.length)tiles[at<0?(move>0?0:tiles.length-1):(at+move+tiles.length)%tiles.length].focus()
+      }
+      const direct={KeyZ:'#book',KeyK:'#dress'}[event.code]
+      if(direct&&!event.repeat&&doc.body.classList.contains('walking')){
+        event.preventDefault()
+        close()
+        doc.querySelector(direct).click()
+      }
       if(event.code!=='Tab')event.stopImmediatePropagation()
       return
     }

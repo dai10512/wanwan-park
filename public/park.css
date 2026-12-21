@@ -55,8 +55,6 @@ body:not(.walking) #menuButton kbd{display:none}
 #top{position:fixed;z-index:3;top:var(--edge-t);left:var(--edge-l);right:var(--edge-r);margin:0;display:flex;gap:8px;align-items:center;pointer-events:none}
 #top>*{pointer-events:auto}
 #menuButton,#back{display:flex;align-items:center;gap:6px;width:auto;height:46px;padding:0 16px 0 12px;font-size:17px;letter-spacing:0;color:#133e67;background:#fffffff0;border:0;border-radius:23px;box-shadow:0 3px #133e6733}
-#menuButton::before{content:"☰";content:"☰"/"";font-size:22px;line-height:1}
-#back::before{content:"←";content:"←"/"";font-size:20px;line-height:1}
 .walking #back{display:none}
 #menuButton:active,#back:active{transform:translateY(2px);box-shadow:0 1px #133e6733}
 #bones{margin-left:auto;white-space:nowrap;font-size:18px;padding:9px 14px;border-radius:23px;background:#fff1bf;color:#744b13;box-shadow:0 3px #744b1333}
@@ -81,6 +79,9 @@ body:not(.walking) #menuButton kbd{display:none}
 #modes a[aria-current]{background:#116d91;color:white}
 #modes a:active,#panel button:active{transform:translateY(2px);box-shadow:0 1px #133e6726}
 #menu kbd{margin:0}
+.walking.fetching #bar::before{content:"とってきて！"}
+#menuHint,#closetHint,#albumHint{display:flex;justify-content:center;align-items:flex-end;gap:6px;margin:12px 0 0;font-size:13px;color:#5d7487}
+@media(hover:none){#menuHint,#closetHint,#albumHint{display:none}}
 /* The picture book and dress-up belong to the park walk. */
 body:not(.walking) #panelTitle,body:not(.walking) #panel{display:none}
 /* "ずかん 0 / 10" stays on one line inside its tile. */
@@ -102,7 +103,7 @@ body:not(.walking):not(.food) #bar:not(:has(#prompt button:not([hidden]))){displ
 .walking #bar{display:grid;grid-template-columns:auto 1fr auto;grid-template-areas:"hint hint hint" "pad . act";align-items:end;gap:8px;width:100%;max-width:none;margin:0;padding:0 var(--edge-r) var(--edge-b) var(--edge-l);background:none;border-radius:0;box-shadow:none;pointer-events:none}
 .walking #bar>*{pointer-events:auto}
 #bedtimeHint{grid-area:hint;justify-self:center;margin:0;padding:6px 14px;border-radius:18px;background:#fffffff0;color:#494577;font-size:16px;box-shadow:0 3px #133e6722}
-.walking #bar::before{grid-area:hint;justify-self:center;content:"↑↓←→ で あるく";padding:3px 10px;background:#ffffffed;border-radius:10px;font-size:12px;white-space:nowrap;pointer-events:none}
+.walking #bar::before{grid-area:hint;justify-self:center;content:"↑↓←→ で あるく　じめんを おすと ボール";padding:3px 10px;background:#ffffffed;border-radius:10px;font-size:12px;white-space:nowrap;pointer-events:none}
 .rc.walking #bar::before{content:"↑↓←→ で ラジコンを うごかす"}
 .guiding.walking #bar::before{content:"↑ を おして ついていこう";background:#fff1be}
 .bedtime.walking #bar::before{display:none}
@@ -111,13 +112,6 @@ body:not(.walking):not(.food) #bar:not(:has(#prompt button:not([hidden]))){displ
 /* Labels change while playing (とってきて！, しまう, さがすのを やめる), so they may wrap onto two lines. */
 #walkPad button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:auto;min-width:min(80px,20vw);height:auto;min-height:58px;padding:5px 2px;border:0;border-radius:20px;background:#fffffff0;color:#133e67;font-size:13px;line-height:1.1;letter-spacing:0;word-break:keep-all;overflow-wrap:anywhere;box-shadow:0 4px #133e6733}
 #walkPad button[hidden]{display:none}
-#walkPad button::before{font-size:22px;line-height:1}
-#walkPad [data-move="KeyB"]::before{content:"🎾";content:"🎾"/""}
-#walkPad [data-move="KeyN"]::before{content:"🤚";content:"🤚"/""}
-#walkPad [data-move="Space"]::before{content:"⤴️";content:"⤴️"/""}
-#walkPad #nap::before{content:"💤";content:"💤"/""}
-#walkPad #rc::before{content:"🚗";content:"🚗"/""}
-#walkPad #guide::before{content:"🗺️";content:"🗺️"/""}
 #walkPad em{font-style:normal}
 /* With a keyboard the key cap sits on top of the picture, so the button grows a little. */
 #walkPad kbd{order:-1;margin:0 0 2px;font-size:12px}

@@ -10,7 +10,9 @@ function target(){
     fire(name,event){for(const f of handlers[name]??[])f(event)}
   }
 }
-const menu=Object.assign(target(),{open:false,showModal(){this.open=true},close(){this.open=false},getBoundingClientRect:()=>({left:10,right:310,top:10,bottom:410})})
+const tiles=['pool','book','close'].map(name=>({name,offsetParent:{},focus(){doc.activeElement=this}}))
+const clicked=[]
+const menu=Object.assign(target(),{querySelectorAll:()=>tiles,open:false,showModal(){this.open=true},close(){this.open=false},getBoundingClientRect:()=>({left:10,right:310,top:10,bottom:410})})
 const opener=target(),closer=target(),win=target()
 const classes=new Set(['walking'])
 const doc={
@@ -20,6 +22,7 @@ const doc={
     if(q==='#menuButton')return opener
     if(q==='#closeMenu')return closer
     if(q==='dialog[open]')return menu.open?menu:null
+    if(q==='#book'||q==='#dress')return {click:()=>clicked.push(q)}
     return null
   }
 }
@@ -39,6 +42,24 @@ let e=key('KeyM')
 assert(control.isOpen&&e.prevented&&e.stopped,'M opens the menu on the walk')
 e=key('ArrowUp')
 assert(e.stopped&&control.isOpen,'arrows do not reach the dog while the menu is open')
+assert.equal(doc.activeElement.name,'close','with nothing picked, up starts from the last tile')
+doc.activeElement=null
+key('ArrowDown')
+assert.equal(doc.activeElement.name,'pool','the first arrow picks the first tile')
+key('ArrowRight');key('ArrowDown')
+assert.equal(doc.activeElement.name,'close')
+assert.equal(doc.activeElement.name,'close','with nothing picked, up starts from the last tile')
+doc.activeElement=null
+key('ArrowDown')
+assert.equal(doc.activeElement.name,'pool','arrows wrap around')
+key('ArrowUp')
+assert.equal(doc.activeElement.name,'close')
+key('KeyZ')
+assert(!control.isOpen&&clicked.at(-1)==='#book','Z opens the sticker book from the menu')
+control.open()
+key('KeyK')
+assert(!control.isOpen&&clicked.at(-1)==='#dress','K opens the closet from the menu')
+control.open()
 e=key('Tab')
 assert(!e.stopped,'Tab still moves between menu buttons')
 e=key('Escape')

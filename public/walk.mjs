@@ -201,15 +201,12 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
       followTo(pos)
     }
     rcLabel.textContent=rc?'しまう':'ラジコン'
-    throwButton.disabled=!!rc
     document.querySelector('#directionPad').setAttribute('aria-label',rc?'ラジコンを うごかす':'あるく')
     rcButton.setAttribute('aria-pressed',String(!!rc))
     document.body.classList.toggle('rc',!!rc)
   }
   rcButton.onclick=()=>setRc(!rc)
   let destination=null,route=[],toss=null,active=true,blocked=null
-  const throwButton=document.querySelector('[data-move="KeyB"]')
-  const ballLabel=throwButton.querySelector?.('em')??throwButton
   const aim=mesh(world,new T.RingGeometry(.32,.42,32),0xffd537,0,.07,0)
   aim.rotation.x=-Math.PI/2
   aim.visible=false
@@ -227,14 +224,14 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
     trail.splice(0,trail.length,...nav.route(pup,end))
     if(!trail.length)trail.push(pos.clone(),end.clone())
     ball.visible=ballShadow.visible=true
-    ballLabel.textContent='とってきて！'
+    document.body.classList.add('fetching')
     reward.correct()
   }
   function clearBall(){
     toss=null
     ball.visible=ballShadow.visible=false
     aim.visible=false
-    ballLabel.textContent='ボール'
+    document.body.classList.remove('fetching')
     trail.splice(0,trail.length,...nav.route(pup,pos))
     if(!trail.length)trail.push(pos.clone())
   }
@@ -301,7 +298,6 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
     stopMotion()
     clearBall()
     pet=0
-    jump=2
     resting=true
     stretchTime=0
     night.start()
@@ -319,17 +315,14 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
     glide.set(0,0,0)
     strideTime=0
   }
-  let yaw=0,pitch=.39,drag=null,stride=0,jump=2,still=0,love=.01,turn=-Math.PI/2
-  const moves=['KeyB','KeyN','KeyR','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyA','KeyD','KeyW','KeyS','KeyQ','KeyE','Space']
+  let yaw=0,pitch=.39,drag=null,stride=0,still=0,love=.01,turn=-Math.PI/2
+  const moves=['KeyN','KeyR','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyA','KeyD','KeyW','KeyS','KeyQ','KeyE']
   function down(code){
     if(!active||hunt.paused)return
     if(code==='KeyN'){petDog();return}
     if(code==='KeyR'){setRc(!rc);return}
-    if(rc&&code==='KeyB')return
     if(code!=='KeyQ'&&code!=='KeyE')wake()
-    if(code==='KeyB'){throwBall();return}
     destination=null
-    if(code==='Space'&&jump>1) jump=0
     keys.add(code)
     if(directions.has(code)){
       strideTime=.48
@@ -339,7 +332,6 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
   }
   addEventListener('keydown',e=>{
     if(!active||hunt.paused||e.ctrlKey||e.metaKey||e.altKey||!moves.includes(e.code)) return
-    if(e.code==='Space'&&e.target?.matches?.('button:focus-visible,a:focus-visible'))return
     e.preventDefault()
     if(!e.repeat) down(e.code)
   })
@@ -502,12 +494,11 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
       }
     }
     stride+=walking?dt*10:0
-    jump+=dt
     const bounce=u=>Math.max(0,4*u*(1-u))
-    body.position.y=bounce(jump/.62)*1.05+(walking?.075*Math.abs(Math.sin(stride)):.012*Math.sin(3*t))
+    body.position.y=(walking?.075*Math.abs(Math.sin(stride)):.012*Math.sin(3*t))
     for(const {s,leg,arm} of limbs){
       leg.rotation.x=walking?s*.63*Math.sin(stride):0
-      arm.rotation.x=toss&&s===1&&toss.age<.42?-2.4*(1-toss.age/.42):jump<.62?-1.9:-leg.rotation.x
+      arm.rotation.x=toss&&s===1&&toss.age<.42?-2.4*(1-toss.age/.42):-leg.rotation.x
     }
     still=walking?0:still+dt
     const gap=leader.distanceTo(pup)
@@ -515,7 +506,7 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
     for(let i=1;i<trail.length;i++) pathLength+=trail[i-1].distanceTo(trail[i])
     const searching=!!hunt.target
     const remaining=searching?pathLength-.75:pathLength-(rc?(carMoving?.85:1.2):toss?(toss.carried?1.1:.89):(walking?FOLLOW:resting?1.14:HEEL))
-    const squat=mess.update(Math.min(delta,.25),pos,pup,turn,active&&!rc&&!resting&&!destination&&!toss&&!searching&&jump>1&&pet===0)
+    const squat=mess.update(Math.min(delta,.25),pos,pup,turn,active&&!rc&&!resting&&!destination&&!toss&&!searching&&pet===0)
     const chasing=!squat&&remaining>.001&&(!searching||gap<3.35)
     previousPup.copy(pup)
     if(chasing){
@@ -544,7 +535,7 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
     const {dog,head,eyes,legs,tail,tongue}=dogPose(10,moving?1.65:0,t,dt)
     dog.scale.setScalar(.75)
     dog.position.copy(pup)
-    dog.position.y=.46+.8*bounce((jump-.22)/.59)+(moving?.07*Math.abs(Math.sin(14*t)):0)
+    dog.position.y=.46+(moving?.07*Math.abs(Math.sin(14*t)):0)
     dog.position.y-=.105*squat
     dog.scale.y-=.1*squat
     dog.rotation.z=.24*squat
@@ -699,6 +690,6 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
     get destination(){return destination},
     // Read-only positions for the tests: the owner, the dog and (while driving) the RC car.
     get spots(){return {owner:pos.clone(),dog:pup.clone(),car:rc?car.position.clone():null}},
-    get idle(){return active&&!rc&&!resting&&!toss&&!destination&&!drag&&!keys.size&&jump>1&&still>3&&!hunt.target&&!hunt.paused}
+    get idle(){return active&&!rc&&!resting&&!toss&&!destination&&!drag&&!keys.size&&still>3&&!hunt.target&&!hunt.paused}
   }
 }
