@@ -1,4 +1,4 @@
-"""Exercise the family hosting workflow without contacting AWS."""
+"""Exercise the hosting workflow without contacting AWS."""
 import os
 import runpy
 import subprocess
@@ -23,70 +23,46 @@ class PackageContents(unittest.TestCase):
                 site_files(public)
 
 
-class FamilyHosting(unittest.TestCase):
-    def deploy(self, protected, response, job="SUCCEED", module_response=None):
+class PublicHosting(unittest.TestCase):
+    def deploy(self, has_command=True, deploy_exit=0):
         with tempfile.TemporaryDirectory() as directory:
             work = Path(directory)
             aws = work / "aws"
+            # The fake records each call and lists the folder handed to --prebuilt.
             aws.write_text("""#!/bin/sh
-echo "$2" >> "$CALLS"
+echo "$*" >> "$CALLS"
 case "$2" in
-  list-apps) echo example ;;
-  get-branch) echo "$PROTECTED" ;;
-  get-app)
-    case "$*" in
-      *defaultDomain*) echo example.invalid ;;
-      *) echo False ;;
-    esac ;;
-  create-deployment) echo '123 https://example.invalid/upload' ;;
-  get-job) echo "$JOB" ;;
+  help) exit "$HELP_EXIT" ;;
+  deploy) ls -A "$4" > "$STAGED"; echo 'Visit: https://example.invalid/'; exit "$DEPLOY_EXIT" ;;
 esac
 """)
-            curl = work / "curl"
-            curl.write_text("""#!/bin/sh
-echo curl >> "$CALLS"
-case "$*" in
-  *example.invalid/pool.mjs) echo "$MODULE_RESPONSE" ;;
-  *) echo "$RESPONSE" ;;
-esac
-""")
-            for command in (aws, curl):
-                command.chmod(0o755)
-            calls = work / "calls"
-            env = dict(os.environ, PATH=directory + ":" + os.environ["PATH"],
-                       PROTECTED=protected, RESPONSE=response, JOB=job,
-                       MODULE_RESPONSE=module_response or response, CALLS=str(calls))
+            aws.chmod(0o755)
+            calls, staged = work / "calls", work / "staged"
+            env = dict(os.environ, PATH=directory + ":" + os.environ["PATH"], CALLS=str(calls),
+                       STAGED=str(staged), HELP_EXIT="0" if has_command else "252",
+                       DEPLOY_EXIT=str(deploy_exit))
             result = subprocess.run(["sh", "scripts/deploy-amplify.sh"], cwd=ROOT,
                                     env=env, capture_output=True, text=True)
-            return result, calls.read_text().splitlines()
+            files = staged.read_text().split() if staged.exists() else []
+            return result, calls.read_text().splitlines(), files
 
-    def test_protection_required_before_upload(self):
-        result, calls = self.deploy("False", "200")
+    def test_old_cli_is_refused_before_deploy(self):
+        result, calls, _ = self.deploy(has_command=False)
         self.assertNotEqual(result.returncode, 0)
-        self.assertNotIn("create-deployment", calls)
-        self.assertNotIn("curl", calls)
+        self.assertIn("Update AWS CLI", result.stderr)
+        self.assertEqual(len(calls), 1)
 
-    def test_anonymous_access_rejected(self):
-        result, calls = self.deploy("True", "401")
+    def test_publishes_only_vetted_files_to_production(self):
+        result, calls, files = self.deploy()
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("get-job", calls)
-        self.assertIn("https://main.example.invalid", result.stdout)
+        self.assertIn("--app wanwan-park -e production --region ap-northeast-1", calls[-1])
+        self.assertIn("https://example.invalid/", result.stdout)
+        site_files = runpy.run_path(str(ROOT / "scripts/package-site.py"))["site_files"]
+        self.assertEqual(sorted(files), sorted(path.name for path in site_files(ROOT / "public")))
 
-    def test_public_response_is_failure(self):
-        result, _ = self.deploy("True", "200")
+    def test_failed_deploy_is_reported(self):
+        result, _, _ = self.deploy(deploy_exit=1)
         self.assertNotEqual(result.returncode, 0)
-        self.assertNotIn("https://main.example.invalid", result.stdout)
-
-    def test_game_module_also_requires_password(self):
-        result, _ = self.deploy("True", "401", module_response="200")
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn("/pool.mjs", result.stderr)
-
-    def test_failed_job_is_reported(self):
-        result, calls = self.deploy("True", "401", job="FAILED")
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn("FAILED", result.stderr)
-        self.assertEqual(calls.count("curl"), 1)
 
 
 if __name__ == "__main__":

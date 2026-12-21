@@ -27,7 +27,7 @@
 - **ビルドなし**：`public/` の ES モジュールを、同梱の Three.js（`three.mjs`）でそのままブラウザが読む。バンドラーも依存管理も要らない
 - **3D モデルをコードとして生成**：ラジコンカー（`rc-car.mjs`）は、別リポジトリ [3d-toys](https://github.com/dai10512/3d-toys) の `toy.glb` から生成した JS モジュール。同じおもちゃを 3D プリントでも作れる
 - **版が変わると自動で読み直し**：`version.txt` を見張り（手元は 2 秒、公開先は 1 分おき）、おさんぽ中の落ち着いたとき（ずかんを閉じ、たからさがしの途中でない）だけ再読み込みするので、レースや食事を中断しない
-- **家族だけに公開**：AWS Amplify Hosting にベーシック認証をかけて配信。デプロイスクリプトは、認証なしのアクセスがすべて HTTP 401 になることを確かめてから URL を表示する（[docs/deploy.md](docs/deploy.md)）
+- **公開**：AWS Amplify（`aws amplifygen3`）で配信。デプロイスクリプトは、検査を通ったゲーム用ファイルだけを上げる（[docs/deploy.md](docs/deploy.md)）
 - **テスト**：DOM と WebGL の偽物でゲーム本体を Node 上で動かすテスト。ランダム要素は種を固定でき、失敗した乱数は `PARK_SEED` で再現できる。配信 ZIP に秘密ファイルが入らないことも検査
 
 ## 動かし方
@@ -67,7 +67,7 @@ python3 -m unittest tests/deploy.py
 
 ## 技術
 
-JavaScript（ES modules）、Three.js、HTML / CSS、Web Audio、localStorage、Python（ローカルサーバー・テスト）、AWS Amplify Hosting
+JavaScript（ES modules）、Three.js、HTML / CSS、Web Audio、localStorage、Python（ローカルサーバー・テスト）、AWS Amplify
 
 ## ライセンス
 
