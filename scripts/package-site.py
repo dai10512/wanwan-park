@@ -9,8 +9,8 @@ PUBLIC = ROOT / "public"
 
 
 def site_files(public):
-    # This game serves JS modules plus four named static resources.
-    resources = ["index.html", "park.css", "version.txt", "THREE-LICENSE.txt"]
+    # This game serves JS modules plus six named static resources.
+    resources = ["index.html", "park.css", "version.txt", "THREE-LICENSE.txt", "favicon.svg", "apple-touch-icon.png"]
     files = {public / name for name in resources}
     files.update(path for path in public.glob("*.mjs") if not path.name.startswith("."))
     for path in files:

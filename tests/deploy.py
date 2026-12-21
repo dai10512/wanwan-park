@@ -14,7 +14,7 @@ class PackageContents(unittest.TestCase):
         site_files = runpy.run_path(str(ROOT / "scripts/package-site.py"))["site_files"]
         with tempfile.TemporaryDirectory() as directory:
             public = Path(directory)
-            assets = {"index.html", "park.css", "version.txt", "THREE-LICENSE.txt", "pool.mjs"}
+            assets = {"index.html", "park.css", "version.txt", "THREE-LICENSE.txt", "favicon.svg", "apple-touch-icon.png", "pool.mjs"}
             for name in assets | {".env", "private.key", "backup.zip", ".draft.mjs"}:
                 (public / name).touch()
             self.assertEqual({path.name for path in site_files(public)}, assets)
