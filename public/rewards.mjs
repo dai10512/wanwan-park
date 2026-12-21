@@ -2,23 +2,16 @@ import {barkSamples} from './bark.mjs'
 import {Vector3} from './three.mjs'
 
 export function rewards(){
-  const sound=document.querySelector('#sound')
   const layer=document.createElement('canvas')
   layer.setAttribute('aria-hidden','true')
   document.querySelector('header').before(layer)
   const ctx=layer.getContext('2d')
   const reduced=matchMedia('(prefers-reduced-motion: reduce)')
   const colors=['#ffda32','#ff7077','#50eec4','#fff4a9','#b99aff']
-  let audio,master,enabled=true,particles=[],previous=0,queued=false,dirty=false
-  try{enabled=localStorage.getItem('dog-sound')!=='off'}catch{}
-  function label(){
-    sound.textContent=enabled?'🔊 おと':'🔇 おと'
-    sound.setAttribute('aria-pressed',String(enabled))
-  }
-  label()
+  let audio,master,particles=[],previous=0,queued=false,dirty=false
   let bark
   function play(notes,spacing=.09,delay=0){
-    if(!enabled||!window.AudioContext) return
+    if(!window.AudioContext) return
     try{
       if(!audio){
         audio=new AudioContext()
@@ -60,13 +53,6 @@ export function rewards(){
       })
     }catch{ /* Keep visual rewards available without Web Audio. */ }
   }
-  sound.onclick=()=>{
-    enabled=!enabled
-    if(master) master.gain.value=enabled?.16:0
-    if(enabled) play([660,880])
-    try{localStorage.setItem('dog-sound',enabled?'on':'off')}catch{}
-    label()
-  }
   function resize(){
     const scale=Math.min(devicePixelRatio,2)
     layer.width=innerWidth*scale
@@ -83,7 +69,7 @@ export function rewards(){
   function happy(){
     correct()
     const now=performance.now()
-    if(!enabled||now-lastBark<3000)return
+    if(now-lastBark<3000)return
     lastBark=now
     play(null)
   }

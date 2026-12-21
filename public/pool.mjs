@@ -295,18 +295,14 @@ feed.onclick=()=>{
 }
 // Keyboard-only play: every screen can be reached and left with a labelled key.
 const album=document.querySelector('#album'),guide=document.querySelector('#guide')
-const stages={Digit1:'pool',Digit2:'food',Digit3:'walk',Numpad1:'pool',Numpad2:'food',Numpad3:'walk'}
+// もどる (Esc) leaves the pool or the food corner for the walk.
+document.querySelector('#back').onclick=()=>{if(!walking)travel('walk')}
 addEventListener('keydown',event=>{
   if(event.ctrlKey||event.metaKey||event.altKey) return
   if(wardrobe.open)return
   if((event.code==='Space'||event.code==='Enter')&&event.target?.matches?.('button:focus-visible,a:focus-visible'))return
   if(stroll.hunt.paused){
     if(event.code==='KeyZ'||event.code==='Space'||event.code==='Enter'){event.preventDefault();album.close()}
-    return
-  }
-  if(stages[event.code]&&(walking||park||state!=='swimming')){
-    event.preventDefault()
-    if(!event.repeat)travel(stages[event.code])
     return
   }
   if(!walking&&event.code==='Escape'){event.preventDefault();travel('walk');return}

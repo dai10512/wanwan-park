@@ -54,7 +54,7 @@ run(20)
 if(process.argv.includes('--slow')){
   // Exercise a low frame rate and one long pause between animation frames.
   const seconds=n=>{for(let i=0;i<n*20;i++)fake.draw(now+=50)}
-  key('Digit1');seconds(10)
+  modes[0].onclick({preventDefault:noop});seconds(10)
   assert(!m.walking&&!m.park)
   key('KeyK')
   fake.draw(now+=30000)
@@ -142,16 +142,18 @@ for(const dir of ['ArrowDown','ArrowLeft','ArrowRight','ArrowDown','ArrowRight',
 }
 console.log('walk-in and moving fetch OK')
 
-// Keyboard only: number keys pick a game, Space plays, Esc comes back.
+// Keys in the games: Space plays, Esc comes back. Number keys no longer change the place.
 key('KeyN');run(10)
-key('Digit2');run(400)
+modes[1].onclick({preventDefault:noop});run(400)
 assert(!m.walking&&m.park,'food by key')
 for(let n=0;n<5;n++){key('Space');assert.equal(m.state,'busy');run(180)}
 assert.equal(m.state,'finished')
 key('Space');assert.equal(m.state,'ready')
 key('Escape');run(10)
 assert(m.walking)
-key('Digit1');run(400)
+key('Digit1');run(10)
+assert(m.walking,'number keys do not leave the walk')
+modes[0].onclick({preventDefault:noop});run(400)
 assert(!m.walking&&!m.park,'pool by key')
 key('KeyK')
 const requestedKey=m.nextKey
@@ -163,7 +165,9 @@ run(1200)
 assert.equal(m.state,'finished')
 key('Enter');assert.equal(m.state,'ready')
 key('Digit3');run(10)
-assert(m.walking)
+assert(!m.walking,'3 does not leave the pool')
+select('#back').onclick();run(10)
+assert(m.walking,'もどる goes back to the walk')
 console.log('keyboard only OK')
 
 // Three spaced strokes settle the dog. Walking or H wakes it.

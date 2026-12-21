@@ -101,9 +101,12 @@ export function treasure({world,oval,mesh,reward}){
     }
     return {id,p,base,obj}
   })
+  // The reading sits above the letter, so a child who cannot read the alphabet yet can say the key.
+  const readings={Z:'ぜっと',T:'てぃー'}
   function keyed(button,key,text){
     const cap=document.createElement('kbd')
     cap.textContent=key
+    cap.dataset.yomi=readings[key]
     button.replaceChildren(cap,' '+text)
   }
   function refresh(){
