@@ -166,6 +166,8 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
   const rcLabel=rcButton.querySelector?.('em')??rcButton
   // The car's top speed is a little faster than the dog's chase, so the dog has to keep running.
   const CAR_SPEED=7.15,CHASE_SPEED=6.4
+  // How far the dog stays from the child, so the two do not overlap: while walking, and while standing.
+  const FOLLOW=2.9,HEEL=2.6
   let rc=null,rcBlend=0
   const cameraFocus=new T.Vector3()
   function followTo(point){
@@ -512,7 +514,7 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
     let pathLength=pup.distanceTo(trail[0])
     for(let i=1;i<trail.length;i++) pathLength+=trail[i-1].distanceTo(trail[i])
     const searching=!!hunt.target
-    const remaining=searching?pathLength-.75:pathLength-(rc?(carMoving?.85:1.2):toss?(toss.carried?1.1:.89):(walking?1.65:1.14))
+    const remaining=searching?pathLength-.75:pathLength-(rc?(carMoving?.85:1.2):toss?(toss.carried?1.1:.89):(walking?FOLLOW:resting?1.14:HEEL))
     const squat=mess.update(Math.min(delta,.25),pos,pup,turn,active&&!rc&&!resting&&!destination&&!toss&&!searching&&jump>1&&pet===0)
     const chasing=!squat&&remaining>.001&&(!searching||gap<3.35)
     previousPup.copy(pup)
@@ -524,7 +526,7 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
         else{pup.lerp(next,left/dist);break}
       }
     }
-    if(!squat&&!searching&&!toss&&!walking&&gap<.95){
+    if(!squat&&!searching&&!toss&&!walking&&gap<(resting||rc?.95:HEEL-.3)){
       const away=heading.subVectors(pup,leader)
       if(away.lengthSq()<.001)away.set(1,0,0)
       pup.addScaledVector(away.normalize(),dt*2)
@@ -629,6 +631,7 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
           if(toss.age>toss.flight+.28){
             aim.visible=false
             toss.carried=true
+            reward.bark()
             trail.splice(0,trail.length,...nav.route(pup,pos))
             if(!trail.length)trail.push(pos.clone())
           }
@@ -645,7 +648,7 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
       }
       ballShadow.position.set(ball.position.x,.042,ball.position.z)
     }
-    if(!resting&&!searching&&!toss&&still>.4&&gap<1.36&&love===0)love=1.2
+    if(!resting&&!searching&&!toss&&still>.4&&gap<HEEL+.25&&love===0)love=1.2
     if(walking&&love<=.01)love=0
     heart.visible=(!resting||night.count>0&&!night.asleep)&&love>.01
     if(love>0)love=Math.max(.01,love-dt)
