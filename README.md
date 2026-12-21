@@ -1,0 +1,74 @@
+<img src="public/favicon.svg" width="96" align="right" alt="">
+
+# わんわんパーク
+
+子ども向けの 3D ブラウザゲームです。自分の犬と公園で遊び、ごほうびの「ほね」で犬に服を着せられます。ビルド工程のない素の ES モジュールと Three.js だけで作っています。
+
+![おさんぽの画面](docs/screenshot.png)
+
+## 遊び方・特徴
+
+画面上のボタンか、キーボードで操作します（全画面にキー操作あり）。
+
+| あそび | 内容 |
+|---|---|
+| 1 プール | キーボードのキーを順に押して、15 秒でゴールを目指す犬のレース。相手の速さは勝ち負けに合わせて変わる |
+| 2 ごはん | おやつをあげる（ほねがもらえるのは 1 日 3 回まで） |
+| 3 おさんぽ | 公園を歩く。ボール投げ、なでる、ジャンプ、おひるね（3 回なでると眠る）、うんちの片づけ、たからさがし、ラジコン（犬が追いかける） |
+| ずかん | たからものや「できた」を集めるシール帳。結果は localStorage に保存 |
+| きせかえ | ほねで帽子・首まわり・服を買って着せ替え。服はプール・ごはん・おさんぽの 3 場面の犬に反映 |
+
+- 画面の文字はひらがな・カタカナ中心
+- 効果音（吠え声）は Web Audio でコードから合成。外部の音声・画像ファイルはなし
+- 動きを減らす設定（`prefers-reduced-motion`）に対応
+
+## 技術的な工夫
+
+- **ビルドなし**：`public/` の ES モジュールを、同梱の Three.js（`three.mjs`）でそのままブラウザが読む。バンドラーも依存管理も要らない
+- **3D モデルをコードとして生成**：ラジコンカー（`rc-car.mjs`）は、別リポジトリ [3d-toys](https://github.com/dai10512/3d-toys) の `toy.glb` から生成した JS モジュール。同じおもちゃを 3D プリントでも作れる
+- **版が変わると自動で読み直し**：`version.txt` を見張り（手元は 2 秒、公開先は 1 分おき）、おさんぽ中の落ち着いたとき（ずかんを閉じ、たからさがしの途中でない）だけ再読み込みするので、レースや食事を中断しない
+- **家族だけに公開**：AWS Amplify Hosting にベーシック認証をかけて配信。デプロイスクリプトは、認証なしのアクセスがすべて HTTP 401 になることを確かめてから URL を表示する（[docs/deploy.md](docs/deploy.md)）
+- **テスト**：DOM と WebGL の偽物でゲーム本体を Node 上で動かすテスト。ランダム要素は種を固定でき、失敗した乱数は `PARK_SEED` で再現できる。配信 ZIP に秘密ファイルが入らないことも検査
+
+## 動かし方
+
+```sh
+python3 server.py
+```
+
+<http://127.0.0.1:8765> を開きます（Python 3 だけで動きます）。
+
+## テスト
+
+```sh
+node tests/park.mjs
+node tests/wardrobe.mjs
+node tests/cleanup.mjs
+python3 -m unittest tests/deploy.py
+```
+
+## 構成
+
+| パス | 内容 |
+|---|---|
+| `public/index.html`, `park.css` | 画面とスタイル |
+| `public/pool.mjs` | 入口。プール・ごはん、全体の制御 |
+| `public/walk.mjs` | おさんぽ（ボール投げ、ラジコン、たからさがしなど） |
+| `public/rc-car.mjs` | ラジコンカーの 3D モデル（生成物） |
+| `public/bedtime.mjs`, `fetch.mjs`, `race.mjs`, `garden.mjs`, `cleanup.mjs` | 各あそびのロジック |
+| `public/treasure.mjs` | ずかん（localStorage） |
+| `public/wardrobe.mjs`, `wallet.mjs`, `rewards.mjs` | きせかえ、ほね（通貨）、ごほうびの演出 |
+| `public/live.mjs` | 版が変わったときの自動読み直し |
+| `public/three.mjs` | Three.js（同梱） |
+| `server.py` | ローカル用の静的サーバー |
+| `scripts/` | 配信用 ZIP の作成、Amplify へのデプロイ |
+| `tests/` | テスト |
+| `docs/` | デプロイ手順、企画書 |
+
+## 技術
+
+JavaScript（ES modules）、Three.js、HTML / CSS、Web Audio、localStorage、Python（ローカルサーバー・テスト）、AWS Amplify Hosting
+
+## ライセンス
+
+[MIT License](LICENSE)。ただし `public/three.mjs` は Three.js で、Three.js 自身の MIT ライセンスに従います（[public/THREE-LICENSE.txt](public/THREE-LICENSE.txt)）。
