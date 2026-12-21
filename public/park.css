@@ -1,4 +1,4 @@
-#album,#notice,#walkPad,header,footer{font-family:"Hiragino Maru Gothic ProN","Yu Gothic",system-ui,sans-serif}
+#album,#notice,#walkPad,#top,#menu,header,footer{font-family:"Hiragino Maru Gothic ProN","Yu Gothic",system-ui,sans-serif}
 #closeBook{border:3px solid #fff;border-radius:24px;font-size:15px;letter-spacing:.02em;line-height:1.1;height:44px;width:auto;padding:0 16px;box-shadow:0 4px #1547663b}
 #album{width:min(92vw,560px);color:#174467;border:5px solid white;padding:22px;background:#fffbeb;border-radius:28px;text-align:center;box-shadow:0 20px 90px #103c6455}
 #album::backdrop{background:#10395787;backdrop-filter:blur(4px)}
@@ -19,50 +19,10 @@
 /* Key caps that tell a child which key to press. */
 kbd{display:inline-block;min-width:1.5em;margin-right:.25em;padding:.05em .4em;border-radius:.35em;background:#fff;color:#133e67;border:2px solid #9db7c9;box-shadow:0 2px #9db7c9;font:inherit;font-size:.85em;line-height:1.25;text-align:center}
 
-#bones{white-space:nowrap;padding:6px 10px;border-radius:15px;background:#fff1bf;color:#744b13}
-#bones.bounce{animation:bonepop .35s ease-out}@keyframes bonepop{50%{transform:scale(1.2)}}@media(prefers-reduced-motion:reduce){#bones.bounce{animation:none}}
 
-#bar #dress{display:none}.walking #bar #dress{display:inline-flex}#closet{width:min(92vw,560px);max-height:85vh;overflow:auto;border:5px solid white;border-radius:28px;background:#fffbeb;text-align:center;color:#174467}#closet::backdrop{background:#10395787;backdrop-filter:blur(4px)}#slots{display:flex;justify-content:center;gap:6px}#slots button,#clothes button,#closeCloset{width:auto;height:auto;padding:8px 12px;font-size:16px;letter-spacing:0;border:0;border-radius:12px;background:#e5f3ff;box-shadow:none}#slots [aria-current="true"],#clothes [aria-current="true"]{background:#ffdd6b}#clothes{display:grid;grid-template-columns:repeat(2,1fr);gap:7px;padding:0;list-style:none}#closetView{position:static;width:100%;height:160px;pointer-events:none}#closetMessage{min-height:1.5em}#bones{margin-left:auto}
+#closet{width:min(92vw,560px);max-height:85vh;overflow:auto;border:5px solid white;border-radius:28px;background:#fffbeb;text-align:center;color:#174467}#closet::backdrop{background:#10395787;backdrop-filter:blur(4px)}#slots{display:flex;justify-content:center;gap:6px}#slots button,#clothes button,#closeCloset{width:auto;height:auto;padding:8px 12px;font-size:16px;letter-spacing:0;border:0;border-radius:12px;background:#e5f3ff;box-shadow:none}#slots [aria-current="true"],#clothes [aria-current="true"]{background:#ffdd6b}#clothes{display:grid;grid-template-columns:repeat(2,1fr);gap:7px;padding:0;list-style:none}#closetView{position:static;width:100%;height:160px;pointer-events:none}#closetMessage{min-height:1.5em}
 
 #closetMessage button{width:auto;height:auto;padding:6px 12px;font-size:16px;margin:3px}
-
-#bar{position:relative;inset:auto;gap:6px}
-.walking #walkPad{flex-basis:auto;padding:0;border:0}
-#bar{max-width:min(96vw,720px);padding:6px 10px}
-#panel{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px}
-.walking #panel{flex-basis:100%;padding-top:4px;border-top:1px solid #d1e0e6}
-#panel button,#panel a{padding-inline:8px;font-size:14px}
-#bar #nap,#bar #rc,#directionPad{display:none}
-#directionPad{order:-1}
-.walking #bar #nap,.walking #bar #rc{display:flex}
-#panel #modes{grid-column:1/-1;justify-content:center}
-#bar #panel button{justify-content:center}
-.walking #bar::before{content:"↑↓←→ で あるく";position:absolute;bottom:100%;left:50%;transform:translateX(-50%);padding:3px 10px;background:#ffffffed;border-radius:10px;font-size:12px;white-space:nowrap;pointer-events:none}
-@media(any-pointer:coarse){
- .walking #bar::before{display:none}
- .walking #directionPad{display:grid;grid-template-columns:repeat(3,40px);gap:2px}
- #directionPad button{touch-action:none;padding:0;justify-content:center}
- #directionPad button:first-child{grid-column:2}
- #directionPad button:nth-child(2){grid-column:1}
-}
-
-#bedtimeHint{flex-basis:100%;margin:0;padding:4px 10px;color:#494577;font-size:16px}
-.bedtime #bar button[data-move="KeyN"]:enabled{background:#ffe3a2;color:#56390b;outline:2px solid #cb963b}
-.bedtime #bar button:disabled{opacity:.6}
-
-.bedtime.walking #bar::before{display:none}
-#bar button:focus-visible,#bar a:focus-visible{outline:3px solid #125983;outline-offset:2px}
-
-#bar #feed[hidden]{display:none}
-#bar #feed,#bar #prompt button{background:#ffdb54;color:#633e0d}
-#bar #prompt{height:auto;flex-basis:100%;flex-wrap:wrap;gap:6px}
-#bar #prompt span{background:none;color:#204965;padding:0}
-#bar #nap em,#bar #rc em{font-style:normal}
-#bar:has(#feed:not([hidden])) #panel{border-inline-start:1px solid #d1e0e6;padding-inline-start:6px}
-@media(max-width:600px){
- #bar:has(#feed:not([hidden])) #panel{border:0;padding:0}
- #panel{row-gap:5px}
-}
 
 #startupError[hidden]{display:none}
 #startupError{
@@ -80,11 +40,105 @@ kbd{display:inline-block;min-width:1.5em;margin-right:.25em;padding:.05em .4em;b
   content:"";position:absolute;left:46%;top:14%;height:72%;width:.09em;
   background:currentColor;transform:rotate(28deg);pointer-events:none
 }
-.walking #bar{max-width:min(96vw,600px)}
-#walkPad button{padding-inline:9px}
+
+/* ===== Controls =====
+   Phones first: the 3D park keeps the middle of the screen.
+   Top: the menu button (places, ずかん, きせかえ, おと) and the bones.
+   Bottom: the walking pad under the left thumb and the play buttons under the right thumb.
+   New things to do go into #walkPad; new places or settings go into the menu grid. */
+:root{--edge-l:max(10px,env(safe-area-inset-left));--edge-r:max(10px,env(safe-area-inset-right));--edge-b:max(10px,env(safe-area-inset-bottom));--edge-t:max(8px,env(safe-area-inset-top))}
+@media(hover:none){#top kbd,#menu kbd,#bar kbd{display:none}}
+body:not(.walking) #menuButton kbd{display:none}
+
+/* Top row */
+#top{position:fixed;z-index:3;top:var(--edge-t);left:var(--edge-l);right:var(--edge-r);margin:0;display:flex;justify-content:space-between;align-items:center;pointer-events:none}
+#top>*{pointer-events:auto}
+#menuButton{display:flex;align-items:center;gap:6px;width:auto;height:46px;padding:0 16px 0 12px;font-size:17px;letter-spacing:0;color:#133e67;background:#fffffff0;border:0;border-radius:23px;box-shadow:0 3px #133e6733}
+#menuButton::before{content:"☰";content:"☰"/"";font-size:22px;line-height:1}
+#menuButton:active{transform:translateY(2px);box-shadow:0 1px #133e6733}
+#bones{white-space:nowrap;font-size:18px;padding:9px 14px;border-radius:23px;background:#fff1bf;color:#744b13;box-shadow:0 3px #744b1333}
+#bones.bounce{animation:bonepop .35s ease-out}@keyframes bonepop{50%{transform:scale(1.2)}}@media(prefers-reduced-motion:reduce){#bones.bounce{animation:none}}
+/* The race timer sits under the top row when the screen is too narrow for both. */
+@media(max-width:720px){header{top:calc(var(--edge-t) + 56px)}}
+
+/* Menu: a grid of big tiles, so more tiles can be added later without a new layout. */
+#menu{width:min(92vw,440px);max-height:88vh;overflow:auto;padding:18px 16px 16px;border:5px solid white;border-radius:28px;background:#fffbeb;color:#174467;text-align:center;box-shadow:0 20px 90px #103c6455}
+#menu::backdrop{background:#10395787;backdrop-filter:blur(4px)}
+#menu h2{margin:0;font-size:22px}
+#menu h3{margin:14px 0 8px;font-size:14px;color:#5d7487}
+#modes,#panel{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#modes a,#panel button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:auto;height:auto;min-height:80px;padding:8px 4px;border:0;border-radius:18px;background:#e7f3f9;color:#133e67;font-size:16px;letter-spacing:0;text-decoration:none;box-shadow:0 3px #133e6726;cursor:pointer}
+#modes a::before,#panel button::before{font-size:30px;line-height:1}
+#modes a[href$="pool"]::before{content:"💦";content:"💦"/""}
+#modes a[href$="food"]::before{content:"🍖";content:"🍖"/""}
+#modes a[href$="walk"]::before{content:"🌳";content:"🌳"/""}
+#panel #book::before{content:"📖";content:"📖"/""}
+#panel #dress::before{content:"👕";content:"👕"/""}
+#modes a[aria-current]{background:#116d91;color:white}
+#modes a:active,#panel button:active{transform:translateY(2px);box-shadow:0 1px #133e6726}
+#menu kbd{margin:0}
+/* The picture book and dress-up belong to the park walk. */
+#panel #book,#panel #dress{display:none}
+.walking #panel #book,.walking #panel #dress{display:flex}
+#closeMenu{margin-top:16px;width:auto;height:46px;padding:0 24px;font-size:16px;letter-spacing:0;border:3px solid #fff;border-radius:24px;box-shadow:0 4px #1547663b}
+
+/* Bottom: races and food use a small centred bar. */
+footer{z-index:3;pointer-events:none}
+#bar{margin:auto;width:fit-content;max-width:96vw;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;padding:6px 10px;background:#ffffffe8;border-radius:26px;box-shadow:0 4px #133e6722;pointer-events:auto}
+body:not(.walking):not(.food) #bar:not(:has(#prompt button:not([hidden]))){display:none}
+#bar #prompt{height:auto;flex-basis:100%;flex-wrap:wrap;gap:6px}
+#bar #prompt span{background:none;color:#204965;padding:0}
+#bar #feed,#bar #prompt button{background:#ffdb54;color:#633e0d}
+#bar #feed[hidden]{display:none}
+#walkPad,#directionPad,.walking header,.walking #keyboard{display:none}
+
+/* Bottom while walking: no panel, just the two thumb clusters over the park. */
+.walking footer{padding:0}
+.walking #bar{display:grid;grid-template-columns:auto 1fr auto;grid-template-areas:"hint hint hint" "pad . act";align-items:end;gap:8px;width:100%;max-width:none;margin:0;padding:0 var(--edge-r) var(--edge-b) var(--edge-l);background:none;border-radius:0;box-shadow:none;pointer-events:none}
+.walking #bar>*{pointer-events:auto}
+#bedtimeHint{grid-area:hint;justify-self:center;margin:0;padding:6px 14px;border-radius:18px;background:#fffffff0;color:#494577;font-size:16px;box-shadow:0 3px #133e6722}
+.walking #bar::before{grid-area:hint;justify-self:center;content:"↑↓←→ で あるく";padding:3px 10px;background:#ffffffed;border-radius:10px;font-size:12px;white-space:nowrap;pointer-events:none}
+.rc.walking #bar::before{content:"↑↓←→ で ラジコンを うごかす"}
+.guiding.walking #bar::before{content:"↑ を おして ついていこう";background:#fff1be}
+.bedtime.walking #bar::before{display:none}
+
+.walking #walkPad{grid-area:act;display:grid;grid-template-columns:repeat(2,min(88px,22vw));gap:8px}
+/* Labels change while playing (とってきて！, しまう, さがすのを やめる), so they may wrap onto two lines. */
+#walkPad button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:auto;min-width:min(80px,20vw);height:auto;min-height:58px;padding:5px 6px;border:0;border-radius:20px;background:#fffffff0;color:#133e67;font-size:14px;line-height:1.1;letter-spacing:0;word-break:keep-all;overflow-wrap:anywhere;box-shadow:0 4px #133e6733}
+#walkPad button[hidden]{display:none}
+#walkPad button::before{font-size:22px;line-height:1}
+#walkPad [data-move="KeyB"]::before{content:"🎾";content:"🎾"/""}
+#walkPad [data-move="KeyN"]::before{content:"🤚";content:"🤚"/""}
+#walkPad [data-move="Space"]::before{content:"⤴️";content:"⤴️"/""}
+#walkPad #nap::before{content:"💤";content:"💤"/""}
+#walkPad #rc::before{content:"🚗";content:"🚗"/""}
+#walkPad #guide::before{content:"🗺️";content:"🗺️"/""}
+#walkPad em{font-style:normal}
+#walkPad kbd{position:absolute;top:-7px;left:-4px;margin:0;font-size:11px}
+#walkPad button:active{transform:translateY(3px);box-shadow:0 1px #133e6733}
+#walkPad button.held{background:#ffdf66}
+#walkPad button:disabled{opacity:.55}
+#walkPad #guide{background:#036951;color:white}
 #walkPad #nap[aria-pressed="true"]{background:#e2dbfa;color:#433a77}
 #walkPad #rc[aria-pressed="true"]{background:#d6f0dc;color:#1f5130}
-.rc.walking #bar::before{content:"↑↓←→ で ラジコンを うごかす"}
-@media(pointer:fine){
- .guiding #bar::before{content:"↑ を おして ついていこう";background:#fff1be}
+.bedtime #walkPad [data-move="KeyN"]:enabled{background:#ffe3a2;color:#56390b;outline:3px solid #cb963b}
+
+/* Wide screens and phones held sideways: the play buttons fit on one row, centred when there is no arrow pad. */
+@media(min-width:721px){
+ .walking #walkPad{grid-template-columns:repeat(6,auto);grid-area:auto;grid-column:1/-1;grid-row:2;justify-self:center}
 }
+/* The arrow pad appears on touch screens; keyboards use the arrow keys. */
+@media(any-pointer:coarse){
+ .walking #bar::before{display:none}
+ .walking #directionPad{grid-area:pad;display:grid;grid-template-columns:repeat(3,min(54px,13vw));grid-template-rows:repeat(2,min(54px,13vw));gap:6px}
+ #directionPad button{display:flex;align-items:center;justify-content:center;width:auto;height:auto;padding:0;border:0;border-radius:16px;background:#ffffffd9;color:#133e67;font-size:24px;letter-spacing:0;box-shadow:0 4px #133e6733;touch-action:none}
+ #directionPad button:first-child{grid-column:2}
+ #directionPad button:nth-child(2){grid-column:1}
+ #directionPad button.held{background:#ffdf66}
+ .walking #walkPad{grid-area:act;justify-self:end}
+}
+@media(any-pointer:coarse) and (min-width:721px) and (max-width:879px){
+ .walking #walkPad{grid-template-columns:repeat(3,auto)}
+}
+
+#top button:focus-visible,#menu a:focus-visible,#menu button:focus-visible,#bar button:focus-visible{outline:3px solid #125983;outline-offset:2px}
