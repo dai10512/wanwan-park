@@ -10,16 +10,26 @@ export function rewards(){
   const colors=['#ffda32','#ff7077','#50eec4','#fff4a9','#b99aff']
   let audio,master,particles=[],previous=0,queued=false,dirty=false
   let bark
+  function ready(){
+    if(!audio){
+      audio=new AudioContext()
+      master=audio.createGain()
+      master.gain.value=.16
+      master.connect(audio.destination)
+    }
+    if(audio.state==='suspended') audio.resume().catch(()=>{})
+  }
+  // Browsers only let sound start from a tap or a key press. Barks come later, from the game loop,
+  // so the first touch or key wakes the audio up.
+  function unlock(){
+    if(!window.AudioContext) return
+    try{ready()}catch{}
+  }
+  for(const type of ['pointerdown','touchend','keydown'])addEventListener(type,unlock,{capture:true,passive:true})
   function play(notes,spacing=.09,delay=0){
     if(!window.AudioContext) return
     try{
-      if(!audio){
-        audio=new AudioContext()
-        master=audio.createGain()
-        master.gain.value=.16
-        master.connect(audio.destination)
-      }
-      if(audio.state==='suspended') audio.resume().catch(()=>{})
+      ready()
       const now=audio.currentTime
       if(now<previous) return
       previous=now+.08
@@ -33,7 +43,7 @@ export function rewards(){
         voice.buffer=bark
         voice.playbackRate.value=.95+Math.random()*.12
         const volume=audio.createGain()
-        volume.gain.value=.45
+        volume.gain.value=.9
         voice.connect(volume)
         volume.connect(master)
         voice.start()
@@ -66,12 +76,15 @@ export function rewards(){
   function correct(){
     queued=true
   }
-  function happy(){
-    correct()
+  function woof(){
     const now=performance.now()
-    if(now-lastBark<3000)return
+    if(now-lastBark<700)return
     lastBark=now
     play(null)
+  }
+  function happy(){
+    correct()
+    woof()
   }
   function finish(){
     const delay=previous>audio?.currentTime ? .25 : 0
@@ -135,5 +148,5 @@ export function rewards(){
       return true
     })
   }
-  return {correct,happy,finish,draw,reset(){queued=false;particles=[]}}
+  return {correct,happy,bark:woof,finish,draw,reset(){queued=false;particles=[]}}
 }
