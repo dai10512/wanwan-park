@@ -4,10 +4,10 @@
 
 ## 最初の1回だけ
 
-1. AWS アカウントを作る
+1. AWS アカウントを作る（✅ 2026-12-21 に Organizations で作成）
 2. 予算のアラートを作る（例：月 1 ドルを超えたらメール）。Billing → Budgets
-3. CLI 用のログインを用意する（IAM Identity Center か IAM ユーザー）。権限は `AdministratorAccess-Amplify` で足りる
-4. `aws configure sso`（または `aws configure`）で、プロファイルを作る。例：`wanwan`
+3. CLI 用のログインを用意する（IAM Identity Center）。権限は `AdministratorAccess-Amplify` で足りる
+4. `aws configure sso --profile wanwan-park` で、プロファイルを作る（✅ 2026-12-21 に登録。対話式なので、Claude Code の外のターミナルで打つ）
 
 ## 配信用 ZIP を作る
 
@@ -26,7 +26,7 @@
 ## 公開する
 
 ```sh
-AWS_PROFILE=wanwan scripts/deploy-amplify.sh
+AWS_PROFILE=wanwan-park scripts/deploy-amplify.sh
 ```
 
 - 最初の実行で、アプリ `wanwan-park` とブランチ `main` を作る。2回目からは新しい版を上げるだけ
