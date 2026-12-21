@@ -1,4 +1,4 @@
-# Test every pull request; after a merge to main, publish public/ to AWS Amplify Hosting.
+# Test every pull request; after a merge to main, publish public/ with AWS Amplify (amplifygen3).
 # Publishing needs the repository variable AWS_ROLE_ARN (see docs/deploy.md).
 # Until it is set, the deploy job is skipped and only the tests run.
 name: test-and-deploy
@@ -51,6 +51,15 @@ jobs:
         with:
           role-to-assume: ${{ vars.AWS_ROLE_ARN }}
           aws-region: ap-northeast-1
+      # amplifygen3 needs a recent AWS CLI v2; update the runner's copy only when it is too old.
+      - name: Make sure the AWS CLI has amplifygen3
+        run: |
+          if ! aws amplifygen3 help >/dev/null 2>&1; then
+            curl -fsSL https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip -o "$RUNNER_TEMP/awscli.zip"
+            unzip -q "$RUNNER_TEMP/awscli.zip" -d "$RUNNER_TEMP"
+            sudo "$RUNNER_TEMP/aws/install" --update
+          fi
+          aws --version
       # Open pages reload when version.txt changes, so every deploy gets its own version.
       - name: Stamp the version
         run: echo "$(date -u +%Y-%m-%d) ${GITHUB_SHA::7}" > public/version.txt

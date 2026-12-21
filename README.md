@@ -30,6 +30,7 @@
 - **3D モデルをコードとして生成**：ラジコンカー（`rc-car.mjs`）は、別リポジトリ [3d-toys](https://github.com/dai10512/3d-toys) の `toy.glb` から生成した JS モジュール。同じおもちゃを 3D プリントでも作れる
 - **版が変わると自動で読み直し**：`version.txt` を見張り（手元は 2 秒、公開先は 1 分おき）、おさんぽ中の落ち着いたとき（ずかんを閉じ、たからさがしの途中でない）だけ再読み込みするので、レースや食事を中断しない
 - **公開**：AWS Amplify（`aws amplifygen3`）で配信。デプロイスクリプトは、検査を通ったゲーム用ファイルだけを上げる（[docs/deploy.md](docs/deploy.md)）
+- **main にマージで自動公開**：GitHub Actions がテストのあと同じスクリプトで公開する。AWS の鍵は置かず OIDC で一時的な権限をもらう
 - **テスト**：DOM と WebGL の偽物でゲーム本体を Node 上で動かすテスト。ランダム要素は種を固定でき、失敗した乱数は `PARK_SEED` で再現できる。配信 ZIP に秘密ファイルが入らないことも検査
 
 ## 動かし方
@@ -66,6 +67,7 @@ python3 -m unittest tests/deploy.py
 | `public/three.mjs` | Three.js（同梱） |
 | `server.py` | ローカル用の静的サーバー |
 | `scripts/` | 配信用 ZIP の作成、Amplify へのデプロイ |
+| `.github/workflows/`, `infra/` | テストと自動公開、GitHub 用の AWS ロール（CloudFormation） |
 | `tests/` | テスト |
 | `docs/` | デプロイ手順、企画書 |
 

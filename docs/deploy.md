@@ -2,6 +2,8 @@
 
 `public/` のゲーム用ファイルだけを、新しい AWS Amplify（`aws amplifygen3`）で公開する。Git とはつながない。
 
+`main` にマージすると、GitHub Actions がテストのあとに同じスクリプトで自動公開する（下の「自動公開」）。手元からの公開もこれまでどおりできる。
+
 だれでも開ける形で公開する（ログインなし）。ずかん・記録は端末ごとに残る（localStorage）ので、サーバー側に保存するものはない。無料の Basic プランで足りる。
 
 ## 最初の1回だけ
@@ -29,27 +31,25 @@ AWS_PROFILE=wanwan-park scripts/deploy-amplify.sh
 
 公開のたびに `version.txt` を「日付 + コミット」に書き換えるので、開いている画面は落ち着いたときに読み直す。
 
-### 最初の1回だけ（IAM を作れる管理者のログインで）
+### 最初の1回だけ（IAM を作れるログインで。例：`AWS_PROFILE=wanwan-park`）
 
 ```sh
-# 1. アプリ ID を調べる
-aws amplify list-apps --region ap-northeast-1 --query "apps[?name=='wanwan-park'].appId" --output text
-
-# 2. GitHub の OIDC プロバイダーがもうあるか見る（あれば 3 で CreateOidcProvider=false を足す）
+# 1. GitHub の OIDC プロバイダーがもうあるか見る（あれば 2 で CreateOidcProvider=false を足す）
 aws iam list-open-id-connect-providers
 
-# 3. GitHub 用のロールを作る（main ブランチだけが使え、このアプリへの新しい版のアップロードだけができる）
+# 2. GitHub 用のロールを作る（main ブランチだけが使え、wanwan-park の production への公開だけができる）
 aws cloudformation deploy --region ap-northeast-1 \
   --template-file infra/github-deploy-role.yaml \
   --stack-name wanwan-park-github-deploy \
-  --capabilities CAPABILITY_NAMED_IAM \
-  --parameter-overrides AmplifyAppId=<アプリID>
+  --capabilities CAPABILITY_NAMED_IAM
 
-# 4. ロールの ARN を GitHub のリポジトリ変数に入れる
+# 3. ロールの ARN を GitHub のリポジトリ変数に入れる
 arn=$(aws cloudformation describe-stacks --region ap-northeast-1 --stack-name wanwan-park-github-deploy \
   --query "Stacks[0].Outputs[?OutputKey=='RoleArn'].OutputValue" --output text)
 gh variable set AWS_ROLE_ARN --repo dai10512/wanwan-park --body "$arn"
 ```
+
+ロールの権限は `amplifygen3` のアップロードと、`wanwan-park` の `production` 環境への公開だけ。アップロード用の操作（`CreateSourceUpload` など）は IAM でアプリを絞れないので、アカウント全体に効く。公開が権限不足で止まったら、Actions のログに出た操作名をテンプレートに足して 2 をもう一度実行する。
 
 `gh` を使わない場合は、GitHub のリポジトリの Settings → Secrets and variables → Actions → Variables に `AWS_ROLE_ARN` を作る。
 
