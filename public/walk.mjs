@@ -2,7 +2,8 @@ import {bedtime} from './bedtime.mjs'
 import {cleanup} from './cleanup.mjs'
 import {contact,parkLife} from './park-life.mjs'
 import {treasure} from './treasure.mjs'
-import {navigation,gates} from './paths.mjs'
+import {navigation,gates,shore,onShore} from './paths.mjs'
+import {beach} from './beach.mjs'
 import {landmarks} from './landmarks.mjs'
 import {rcCar} from './rc-car.mjs'
 import * as T from './three.mjs'
@@ -149,6 +150,7 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
   const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)')
   const signs=landmarks(world,box,oval,mesh)
   obstacles.push({x:7.6,z:-2,r:1.8,g:world},{x:12,z:-1,r:1.15,g:world})
+  const seaside=beach({world,box,oval,mesh,shade,obstacles,say:text=>hunt.say(text),reward,collect:id=>hunt.collect(id)})
   const nav=navigation(obstacles)
   const mess=cleanup({world,oval,nav,say:hunt.say,reward})
   const ball=group(world)
@@ -235,6 +237,15 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
     trail.splice(0,trail.length,...nav.route(pup,pos))
     if(!trail.length)trail.push(pos.clone())
   }
+  // Hop between the park and the beach: both the child and the dog move, and the camera snaps.
+  function hop(x,z,facing){
+    pos.set(x,0,z)
+    pup.set(x+1.25,0,z+(facing?-1:1))
+    trail.splice(0,trail.length,pup.clone(),pos.clone())
+    yaw=facing
+    person.rotation.y=facing+Math.PI
+    blocked=null
+  }
   function go(id){
     setRc(false)
     wake()
@@ -242,10 +253,19 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
     stopMotion()
     active=true
     clearBall()
+    let jumped=false
+    if(id==='sea'){
+      if(!onShore(pos.x,pos.z))hop(shore.x,shore.z-3,Math.PI)
+      destination=null
+      route=[]
+      return true
+    }
+    if(onShore(pos.x,pos.z)){hop(0,3,0);jumped=true}
     destination=id==='walk'?null:id
     if(destination)blocked=null
     route=destination?nav.route(pos,gates[id]):[]
     if(!route.length)destination=null
+    return jumped
   }
   let pet=0,guidePath=[]
   hunt.bind(pos,point=>{
@@ -475,6 +495,7 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
       pet=.85
       if(!hunt.target)clearBall()
     }
+    seaside.update(t,delta,pos,active&&!rc&&!destination)
     if(hunt.target&&pup.distanceTo(pos)>5.2){
       hunt.cancel()
       clearBall()

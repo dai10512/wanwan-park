@@ -206,7 +206,7 @@ const result=document.querySelector('output')
 const markers=document.querySelectorAll('i')
 const {highlight,press}=keyboard(document.querySelector('#keyboard'))
 const modes=[...document.querySelectorAll('#modes a')]
-const stageNames=['pool','food','walk']
+const stageNames=['pool','food','walk','sea']
 let park=null,walking=true
 const stroll=walk({box,oval,mesh,makeDog,canvas:renderer.domElement,reward,arrive,view:camera})
 const world=stroll.world
@@ -263,7 +263,8 @@ function layout(id){
 function arrive(id){layout(id);mark(id)}
 function travel(id){
   layout('walk')
-  stroll.go(id)
+  // Hopping to or from the beach moves far away, so the camera cuts instead of flying there.
+  if(stroll.go(id))initialized=false
   mark(id)
 }
 modes.forEach((a,i)=>a.onclick=e=>{e.preventDefault();travel(stageNames[i])})

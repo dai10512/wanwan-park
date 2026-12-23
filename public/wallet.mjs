@@ -1,4 +1,4 @@
-export const PAY={poop:2,treasure:3,race:[5,3,1],best:3,meal:1,mealsPerDay:3}
+export const PAY={poop:2,trash:1,beach:3,treasure:3,race:[5,3,1],best:3,meal:1,mealsPerDay:3}
 const key='wanwan-park-wallet-v1'
 const fresh=()=>({bones:0,meals:{day:'',count:0}})
 function valid(v){return v&&Number.isSafeInteger(v.bones)&&v.bones>=0&&v.meals&&typeof v.meals.day==='string'&&Number.isInteger(v.meals.count)&&v.meals.count>=0&&v.meals.count<=PAY.mealsPerDay}
