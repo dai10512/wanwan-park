@@ -1,11 +1,14 @@
-// The 3D printer on the beach: trash goes in at the top, and a toy grows on the plate layer by layer.
-import {shore} from './paths.mjs'
+// おもちゃこうぼう: a small free workshop between the park and the beach. Inside, trash goes into the 3D printer at the top,
+// and a toy grows on the plate layer by layer.
+import {shore,onShore} from './paths.mjs'
 import {TOYS,scrap,nextCost,use} from './toys.mjs'
 import * as T from './three.mjs'
 
 const FEED=1.5,PRINT=5,SHOW=1.6
 const PLATE=.86
-const place={x:-2.9,z:.4}
+// The workshop stands on the sand just past the park fence; its door faces the path from the park (-x).
+export const shop={x:shore.x+10.5,z:shore.z-19,width:8,depth:6,door:1}
+const WALL=3.1
 
 // Toys are described with a few round shapes, so the same description builds the one in the dog's mouth and the printed one.
 export function toyModel(toy,{oval,mesh}){
@@ -20,12 +23,13 @@ export function toyModel(toy,{oval,mesh}){
 }
 
 export function printer({world,box,oval,mesh,shade,obstacles,say,reward,collect,open,done}){
-  const g=new T.Group()
-  g.position.set(shore.x+place.x,0,shore.z+place.z)
-  // The front faces the land, where the child comes from.
-  g.rotation.y=Math.PI
-  world.add(g)
   const teal=0x1f9e9a,cream=0xfff5dc,dark=0x3a4658,yellow=0xffc93d,metal=0xc9d3dc
+  const house=building({world,box,oval,mesh,shade,obstacles,colors:{teal,cream,dark}})
+  const g=new T.Group()
+  g.position.set(shop.x+shop.width/2-1.3,0,shop.z)
+  // Against the back wall, the front facing the door where the child comes in.
+  g.rotation.y=-Math.PI/2
+  world.add(g)
   box(g,teal,0,.36,0,1.7,.72,1.3)
   box(g,cream,0,.36,.66,1.3,.4,.03)
   box(g,dark,0,.76,0,1.8,.08,1.4)
@@ -61,21 +65,9 @@ export function printer({world,box,oval,mesh,shade,obstacles,say,reward,collect,
   const glow=oval(nozzle,0xffe27a,0,-.13,0,.035,.035,.035)
   const lamp=oval(g,0x49d17d,.62,.36,.69,.07,.07,.03)
 
-  const label=document.createElement('canvas')
-  label.width=640;label.height=144
-  const c=label.getContext('2d')
-  c.fillStyle='#157a78';c.strokeStyle='white';c.lineWidth=10
-  c.beginPath();c.roundRect(8,8,624,128,60);c.fill();c.stroke()
-  c.font='bold 72px sans-serif';c.fillStyle='white';c.textAlign='center'
-  c.fillText('3Dプリンター',320,98)
-  const map=new T.CanvasTexture(label)
-  map.colorSpace=T.SRGBColorSpace
-  const sign=new T.Sprite(new T.SpriteMaterial({map,depthWrite:false}))
-  sign.scale.set(3.1,.7,1)
-  g.add(sign)
-  shade(g.position.x,g.position.z,.75,.6)
+  const {roof,sign}=house
   obstacles.push({x:g.position.x,z:g.position.z,r:.98,g})
-  const spot=new T.Vector3(g.position.x,0,g.position.z-1.75)
+  const spot=new T.Vector3(g.position.x-1.75,0,g.position.z)
   const hoop=mesh(world,new T.RingGeometry(.55,.7,32),0xffd537,spot.x,.06,spot.z)
   hoop.rotation.x=-Math.PI/2
 
@@ -88,7 +80,7 @@ export function printer({world,box,oval,mesh,shade,obstacles,say,reward,collect,
   // Everything above this height is still to be printed.
   const cut=new T.Plane(new T.Vector3(0,-1,0),0)
   const reduced=matchMedia('(prefers-reduced-motion: reduce)')
-  let job=null,visited=false,nudge=0,wasReady=nextCost()!==null&&scrap()>=nextCost()
+  let job=null,visited=false,nudge=0,inside=false,wasReady=nextCost()!==null&&scrap()>=nextCost()
   function start(toy){
     finish()
     const model=toyModel(toy,{oval,mesh})
@@ -164,13 +156,17 @@ export function printer({world,box,oval,mesh,shade,obstacles,say,reward,collect,
     const ready=nextCost()!==null&&scrap()>=nextCost()
     lamp.scale.setScalar(ready&&!job&&!still?.07+.025*Math.sin(t*6):.07)
     lamp.visible=ready||!!job
-    sign.visible=!job
-    sign.position.set(0,3.65+(ready&&!job&&!still?.12*Math.abs(Math.sin(t*3)):0),0)
+    sign.position.y=WALL+1.25+(ready&&!job&&!still?.12*Math.abs(Math.sin(t*3)):0)
     if(job&&job.age>FEED+PRINT+SHOW)finish()
   }
   function update(t,dt,pos,free){
-    // Away from the beach nobody watches: hand over the toy and stop.
-    if(pos.z<shore.z-40){finish();visited=false;nudge=0;return}
+    // Inside, the roof and the sign lift away so the camera can look in.
+    const within=Math.abs(pos.x-shop.x)<shop.width/2&&Math.abs(pos.z-shop.z)<shop.depth/2
+    roof.visible=sign.visible=!within
+    if(within&&!inside&&free&&!job)say('🖨️ おもちゃこうぼうへ ようこそ！ プリンターは ただで つかえるよ')
+    inside=within
+    // Back in the park nobody watches: hand over the toy and stop.
+    if(!onShore(pos.x,pos.z)){finish();visited=false;nudge=0;return}
     animate(t,dt)
     const need=nextCost(),ready=need!==null&&scrap()>=need
     // Tell the child once when there is enough, after the message about the picked trash has gone.
@@ -194,14 +190,91 @@ export function printer({world,box,oval,mesh,shade,obstacles,say,reward,collect,
     near:pos=>!job&&pos.distanceTo(spot)<2,
     get printing(){return !!job},
     get progress(){return job?T.MathUtils.clamp((job.age-FEED)/PRINT,0,1):0},
-    // A closer look while the toy grows, from beside the child so nobody stands in the way.
+    // A closer look while the toy grows, from inside the workshop beside the child so nobody stands in the way.
     look(camera){
       g.visible=true
-      const far=Math.max(4.6,2.5/camera.aspect)
+      const far=Math.min(5.2,Math.max(4.6,2.5/camera.aspect))
       target.set(g.position.x,1.55,g.position.z)
-      eye.set(target.x+far*.66,1.55+far*.42,target.z-far*.62)
+      eye.set(target.x-far*.75,1.55+far*.42,target.z+far*.45)
       camera.position.copy(eye)
       camera.lookAt(target)
     }}
+}
+// The workshop: walls with a door, a roof that lifts away while the child is inside, and shelves of toys.
+function building({world,box,oval,mesh,shade,obstacles,colors:{teal,cream,dark}}){
+  const {width:W,depth:D,door}=shop
+  const house=new T.Group()
+  house.position.set(shop.x,0,shop.z)
+  world.add(house)
+  const plaster=0xfff1d6,glass=0x9fe2f5,wood=0xb06c3c
+  box(house,0xe9c48f,0,.02,0,W-.2,.04,D-.2)
+  for(let i=0;i<4;i++)box(house,i%2?0xd9b27c:0xe2bd88,-W/2+1+i*2,.045,0,1.9,.01,D-.4)
+  // Each wall is its own group, so the camera can hide the one that stands in front of the child.
+  function wall(points){
+    const w=new T.Group()
+    house.add(w)
+    for(const [x,z] of points)obstacles.push({x:shop.x+x,z:shop.z+z,r:.4,g:w})
+    return w
+  }
+  const along=(from,to,at,axis)=>{
+    const out=[]
+    for(let k=from;k<=to+1e-6;k+=.5)out.push(axis==='x'?[k,at]:[at,k])
+    return out
+  }
+  const back=wall(along(-W/2,W/2,-D/2,'x'))
+  box(back,plaster,0,WALL/2,-D/2,W,WALL,.2)
+  const front=wall(along(-W/2,W/2,D/2,'x'))
+  box(front,plaster,0,WALL/2,D/2,W,WALL,.2)
+  const end=wall(along(-D/2,D/2,W/2,'z'))
+  box(end,plaster,W/2,WALL/2,0,.2,WALL,D)
+  for(const x of [-2,2])box(front,glass,x,1.7,D/2,1.4,1,.24)
+  box(end,glass,W/2,1.7,-1.6,.24,1,1.2)
+  // The door side: two pieces of wall, a beam over the doorway and a striped awning.
+  const entry=wall([...along(-D/2,-door-.5,-W/2,'z'),...along(door+.5,D/2,-W/2,'z')])
+  const piece=(D/2-door)
+  for(const s of [-1,1])box(entry,plaster,-W/2,WALL/2,s*(door+piece/2),.2,WALL,piece)
+  box(entry,plaster,-W/2,WALL-.25,0,.2,.5,door*2)
+  for(const s of [-1,1])box(entry,wood,-W/2-.02,1.3,s*door,.26,2.6,.14)
+  for(let i=0;i<6;i++){
+    const stripe=box(entry,i%2?0xfffaf0:teal,-W/2-.55,2.75,-1.25+i*.5,1.1,.08,.5)
+    stripe.rotation.z=-.42
+  }
+  // A shelf of toys along the back wall shows what the printer can make.
+  for(const y of [.5,1.15,1.8])box(house,wood,-1.5,y,-D/2+.42,3.2,.08,.56)
+  for(const s of [-1,1])box(house,wood,-1.5+s*1.6,1.1,-D/2+.42,.08,2.2,.56)
+  for(const x of [-3,-2,-1,0])obstacles.push({x:shop.x+x,z:shop.z-D/2+.5,r:.45,g:world})
+  TOYS.slice(0,4).forEach((toy,i)=>{
+    const model=toyModel(toy,{oval,mesh})
+    model.updateMatrixWorld(true)
+    const bounds=new T.Box3().setFromObject(model),room=bounds.getSize(new T.Vector3())
+    const size=Math.min(.5/Math.max(room.x,room.y,room.z,.01),1)
+    model.scale.setScalar(size)
+    model.position.set(-2.4+(i%2)*1.5+(i>1?.6:0),(i>1?1.19:.54)-bounds.min.y*size,-D/2+.42)
+    house.add(model)
+  })
+  // A bin for the trash by the door.
+  mesh(house,new T.CylinderGeometry(.32,.26,.7,12),0x2fa866,-W/2+.8,.35,-D/2+.7)
+  obstacles.push({x:shop.x-W/2+.8,z:shop.z-D/2+.7,r:.4,g:world})
+  shade(shop.x,shop.z,W/2+.4,D/2+.4)
+  const roof=new T.Group()
+  house.add(roof)
+  box(roof,cream,0,WALL+.05,0,W+.6,.12,D+.6)
+  box(roof,teal,0,WALL+.3,0,W+.9,.38,D+.9)
+  box(roof,teal,0,WALL+.62,0,W-1.2,.3,D-1.2)
+  const label=document.createElement('canvas')
+  label.width=720;label.height=220
+  const c=label.getContext('2d')
+  c.fillStyle='#157a78';c.strokeStyle='white';c.lineWidth=10
+  c.beginPath();c.roundRect(8,8,704,204,60);c.fill();c.stroke()
+  c.fillStyle='white';c.textAlign='center'
+  c.font='bold 78px sans-serif';c.fillText('おもちゃこうぼう',360,104)
+  c.font='bold 50px sans-serif';c.fillText('3Dプリンター ・ ただ',360,178)
+  const map=new T.CanvasTexture(label)
+  map.colorSpace=T.SRGBColorSpace
+  const sign=new T.Sprite(new T.SpriteMaterial({map,depthWrite:false}))
+  sign.scale.set(3.6,1.1,1)
+  sign.position.set(-W/2,WALL+1.25,0)
+  house.add(sign)
+  return {roof,sign}
 }
 export const toyById=id=>TOYS.find(toy=>toy.id===id)??TOYS[0]

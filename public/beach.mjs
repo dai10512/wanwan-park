@@ -1,6 +1,6 @@
-// うみ: a beach beyond the park with trash to pick up along the water and a small cafe.
+// うみ: the beach right behind the park with trash to pick up along the water and a small cafe.
 import {earn,PAY} from './wallet.mjs'
-import {shore} from './paths.mjs'
+import {shore,onShore} from './paths.mjs'
 import * as T from './three.mjs'
 
 const BATCH=5,REFILL=20
@@ -13,9 +13,13 @@ export function beach({world,box,oval,mesh,shade,obstacles,say,reward,collect,ga
   world.add(g)
   const at=(x,z)=>({x:shore.x+x,z:shore.z+z})
   const sand=0xf4dca3,wet=0xd9bd85,white=0xfffaf0,wood=0xb06c3c,leaf=0x3fa860
-  box(g,sand,0,-.2,-12,140,.4,44)
+  // The sand starts where the park ends, so the lawn turns into the beach without a seam.
+  box(g,sand,0,-.19,-7.5,140,.4,35)
   box(g,wet,0,.003,4.3,140,.01,2.2)
-  for(let i=0;i<14;i++)oval(g,0xeccf8d,-60+i*9.5,-1.4,-30-3*(i%3),7,4+1.5*(i%2),5)
+  for(let i=0;i<14;i++){
+    const x=-60+i*9.5
+    if(Math.abs(x)>27)oval(g,0xeccf8d,x,-1.4,-20-3*(i%3),7,4+1.5*(i%2),5)
+  }
   // The sea: a flat sheet with lighter bands that roll toward the sand.
   box(g,0x23a5d4,0,.015,48,200,.02,86)
   box(g,0x5fd0e6,0,.02,7.5,200,.02,3)
@@ -152,9 +156,9 @@ export function beach({world,box,oval,mesh,shade,obstacles,say,reward,collect,ga
   }
   wash()
   function update(t,dt,pos,canPick){
-    const here=pos.z>shore.z-40
-    if(!here){welcomed=false;return}
-    if(!welcomed){
+    // The welcome comes near the water; walking back into the park lets it come again.
+    if(!onShore(pos.x,pos.z)&&pos.z<shore.z+shore.back-1)welcomed=false
+    if(!welcomed&&onShore(pos.x,pos.z)&&pos.z>shore.z-14){
       welcomed=true
       say(left?'🌊 うみに ついた！ ゴミを ひろおう':'🌊 うみに ついた！')
     }

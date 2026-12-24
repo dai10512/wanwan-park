@@ -2,7 +2,7 @@ import {bedtime} from './bedtime.mjs'
 import {cleanup} from './cleanup.mjs'
 import {contact,parkLife} from './park-life.mjs'
 import {treasure} from './treasure.mjs'
-import {navigation,gates,shore,onShore} from './paths.mjs'
+import {navigation,gates,shore,onShore,beachGate} from './paths.mjs'
 import {beach} from './beach.mjs'
 import {printer,toyModel,toyById} from './printer.mjs'
 import {toybox,gather,using} from './toys.mjs'
@@ -31,6 +31,8 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
   const path=0xf2cf8a
   box(world,path,0,.006,0,4,.01,43)
   box(world,path,0,.009,0,43,.01,4)
+  // The path runs on through the gap in the fence and onto the sand of the beach behind the park.
+  box(world,path,0,.006,(21.5+beachGate.to+1)/2,4,.01,beachGate.to+1-21.5)
   const ring=mesh(world,new T.RingGeometry(10,13,72),path,0,.018,0)
   ring.rotation.x=-Math.PI/2
   const obstacles=[]
@@ -47,19 +49,21 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
   }
   for(let i=0;i<32;i++){
     const a=i*Math.PI/16
-    oval(world,i%2?0x64b59e:0x76c4a5,45*Math.cos(a),-2,45*Math.sin(a),11,8+5*Math.sin(i*3),11)
+    // No hills behind the park, where the beach and the sea open up.
+    if(Math.sin(a)<=.3)oval(world,i%2?0x64b59e:0x76c4a5,45*Math.cos(a),-2,45*Math.sin(a),11,8+5*Math.sin(i*3),11)
     if(i%3===0) for(let k=-1;k<=1;k++)
       oval(world,0xffffff,33*Math.cos(a)+k*2,11-Math.abs(k),33*Math.sin(a),3,1.8,2)
   }
   for(let k=-20;k<=20;k+=4) for(const side of [-1,1]){
     for(const turn of [0,1]){
+      if(!turn&&side>0&&Math.abs(k)<=beachGate.half)continue
       const rail=group(world,turn?side*21:k,0,turn?k:side*21)
       rail.rotation.y=turn?Math.PI/2:0
       box(rail,cream,0,.65,0,.19,1.3,.19)
       for(const y of [.43,.99]) box(rail,cream,0,y,0,4,.15,.12)
     }
     if(k%8===0){
-      tree(k,side*23,0x389861)
+      if(k||side<0)tree(k,side*23,0x389861)
       tree(side*23,k,0x59ae68)
     }
   }
@@ -349,7 +353,16 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
   const directions=new Set(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyA','KeyD','KeyW','KeyS'])
   let strideTime=0
   const glide=new T.Vector3()
+  // The touch stick: where the thumb is inside the ring, from -1 to 1 on each axis (y down the screen is z toward the camera).
+  const stickPad=document.querySelector('#stick'),stickKnob=document.querySelector('#stickKnob')
+  let stick=null
+  function stickOff(){
+    stick=null
+    stickPad.classList.remove('held')
+    stickKnob.style.transform=''
+  }
   function stopMotion(){
+    if(stick)stickOff()
     keys.clear()
     glide.set(0,0,0)
     strideTime=0
@@ -467,6 +480,30 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
       pad.onclick=()=>{down(code);keys.delete(code)}
     }
   }
+  function moveStick(e){
+    let dx=(e.clientX-stick.cx)/stick.r,dz=(e.clientY-stick.cy)/stick.r
+    const length=Math.hypot(dx,dz)
+    if(length>1){dx/=length;dz/=length}
+    stickKnob.style.transform=`translate(${dx*stick.r*.72}px,${dz*stick.r*.72}px)`
+    // A small dead zone in the middle; a little past halfway is already full speed.
+    const amount=Math.min(1,Math.max(0,Math.min(1,length)-.15)/.5)
+    const scale=length>0?amount/Math.min(1,length):0
+    stick.x=dx*scale
+    stick.z=dz*scale
+  }
+  stickPad.onpointerdown=e=>{
+    if(!active||hunt.paused)return
+    e.preventDefault()
+    stickPad.setPointerCapture?.(e.pointerId)
+    const r=stickPad.getBoundingClientRect()
+    stick={id:e.pointerId,cx:r.left+r.width/2,cy:r.top+r.height/2,r:r.width/2,x:0,z:0}
+    stickPad.classList.add('held')
+    wake()
+    destination=null
+    moveStick(e)
+  }
+  stickPad.onpointermove=e=>{if(stick&&e.pointerId===stick.id)moveStick(e)}
+  stickPad.onpointerup=stickPad.onpointercancel=stickPad.onlostpointercapture=e=>{if(stick&&e.pointerId===stick.id)stickOff()}
   const held=(a,b)=>Number(keys.has(a)||keys.has(b))
   const step=new T.Vector3(),previousPup=new T.Vector3(),heading=new T.Vector3()
   const cameraTarget=new T.Vector3(),cameraArm=new T.Vector3()
@@ -479,6 +516,7 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
     const inputX=held('ArrowRight','KeyD')-held('ArrowLeft','KeyA')
     const inputZ=held('ArrowDown','KeyS')-held('ArrowUp','KeyW')
     if(inputX||inputZ)glide.set(inputX,0,inputZ).normalize()
+    else if(stick&&(stick.x||stick.z))glide.set(stick.x,0,stick.z)
     else if(strideTime<=0)glide.multiplyScalar(Math.exp(-dt*14))
     if(glide.lengthSq()<.001)glide.set(0,0,0)
     strideTime=Math.max(0,strideTime-dt)
@@ -486,7 +524,7 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
     step.set(x*Math.cos(yaw)+z*Math.sin(yaw),0,z*Math.cos(yaw)-x*Math.sin(yaw)).normalize()
     // While following the dog, the up arrow follows the path around trees.
     if(hunt.target){
-      if(x||z>0)guidePath=[]
+      if(Math.abs(x)>.38||z>0)guidePath=[]
       else if(z<0){
         if(!guidePath.length)guidePath=nav.route(pos,hunt.target)
         while(guidePath.length>1&&guidePath[0].distanceTo(pos)<.18)guidePath.shift()
@@ -741,11 +779,13 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
       camera.position.addScaledVector(cameraArm.subVectors(camera.position,pos).normalize(),extra)
       camera.lookAt(mid.x,1,mid.z)
     }
+    // Hide what stands between the camera and the child; a group with several parts (a wall) hides if any part is in the way.
+    for(const o of obstacles)if(o.g!==world)o.g.visible=true
     for(const o of obstacles){
-      if(o.g===world)continue
+      if(o.g===world||o.r>=1)continue
       const dx=o.x-focus.x,dz=o.z-focus.z
       const depth=dx*Math.sin(yaw)+dz*Math.cos(yaw)
-      o.g.visible=!(o.r<1&&depth>0&&depth<radius&&Math.abs(dx*Math.cos(yaw)-dz*Math.sin(yaw))<2.3)
+      if(depth>0&&depth<radius&&Math.abs(dx*Math.cos(yaw)-dz*Math.sin(yaw))<2.3)o.g.visible=false
     }
     if(maker.printing&&!walking&&!toss&&!rc)maker.look(camera)
     for(const pad of pads)pad.classList.toggle('held',keys.has(pad.dataset.move))

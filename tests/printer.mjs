@@ -17,7 +17,7 @@ Object.assign(globalThis,{
   document:{createElement:el,querySelector:q=>cache[q]??=el(),addEventListener:(name,f)=>(events[name]??=[]).push(f)}
 })
 const toys=await import('../public/toys.mjs')
-const {printer,toyModel}=await import('../public/printer.mjs')
+const {printer,toyModel,shop}=await import('../public/printer.mjs')
 const {beach,strand}=await import('../public/beach.mjs')
 const {shore,navigation}=await import('../public/paths.mjs')
 const key='wanwan-park-toys-v1'
@@ -52,7 +52,7 @@ function mesh(p,geo,color,x,y,z){const o=new Mesh(geo,material);o.position.set(x
 const box=(p,c,x,y,z,w,h,d)=>{const o=mesh(p,new BoxGeometry(),c,x,y,z);o.scale.set(w,h,d);return o},oval=box
 for(const toy of toys.TOYS)assert(toyModel(toy,{oval,mesh}).children.length>1,toy.id+' has a shape')
 
-// The station on the sand: reachable, and never in the way of the trash.
+// The workshop on the sand: walls with one door, reachable from the beach and the park, never in the way of the trash.
 const world=new Group(),obstacles=[],said=[],stickers=[]
 let finished=0,opened=0,given=0
 const shared={world,box,oval,mesh,shade:()=>new Group(),obstacles,say:t=>said.push(t),collect:id=>stickers.push(id),
@@ -63,6 +63,14 @@ const nav=navigation(obstacles)
 const arrival=new Vector3(shore.x,0,shore.z-3)
 assert(nav.clear(maker.spot.x,maker.spot.z),'the ring can be stood on')
 assert(nav.route(arrival,maker.spot).length,'there is a way to the ring')
+const fromPark=nav.route(new Vector3(0,0,3),maker.spot)
+assert(fromPark.length,'the park, the beach and the workshop are one walkable place')
+assert(nav.clear(0,22.5),'the path goes through the gap in the fence')
+assert(!nav.clear(10,22.5),'the rest of the fence still closes the park')
+assert(nav.clear(shop.x-shop.width/2,shop.z),'the doorway is open')
+for(const [x,z] of [[shop.x-shop.width/2,shop.z-2.2],[shop.x,shop.z-shop.depth/2],[shop.x,shop.z+shop.depth/2],[shop.x+shop.width/2,shop.z]])
+  assert(!nav.clear(x,z),'the walls are solid at '+x+','+z)
+assert(Math.abs(maker.spot.x-shop.x)<shop.width/2&&Math.abs(maker.spot.z-shop.z)<shop.depth/2,'the ring is inside')
 for(const [x,z] of strand){
   assert(nav.clear(shore.x+x,shore.z+z),'trash is not under the printer')
   assert(Math.hypot(shore.x+x-maker.spot.x,shore.z+z-maker.spot.z)>1.5,'picking trash does not open the printer')
