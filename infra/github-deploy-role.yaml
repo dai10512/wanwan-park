@@ -12,9 +12,12 @@ Parameters:
   EnvironmentName:
     Type: String
     Default: production
+  # The repository part of the OIDC "sub" claim. This repository uses GitHub's immutable subject,
+  # which adds the owner and repository IDs (owner@id/repo@id). Check it with
+  # `gh api repos/dai10512/wanwan-park/actions/oidc/customization/sub` (sub_claim_prefix).
   Repository:
     Type: String
-    Default: dai10512/wanwan-park
+    Default: dai10512@38497198/wanwan-park@1503955158
   CreateOidcProvider:
     Type: String
     AllowedValues: ["true", "false"]

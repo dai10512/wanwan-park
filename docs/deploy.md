@@ -49,6 +49,8 @@ arn=$(aws cloudformation describe-stacks --region ap-northeast-1 --stack-name wa
 gh variable set AWS_ROLE_ARN --repo dai10512/wanwan-park --body "$arn"
 ```
 
+このリポジトリは GitHub の「変わらない subject」（`use_immutable_subject`）を使っていて、OIDC の `sub` が `repo:dai10512@38497198/wanwan-park@1503955158:ref:refs/heads/main` のように ID 入りになる。テンプレートの `Repository` の既定値はこの形に合わせてある。公開が `Not authorized to perform sts:AssumeRoleWithWebIdentity` で止まったら、`gh api repos/dai10512/wanwan-park/actions/oidc/customization/sub` の `sub_claim_prefix` と見比べる（2026-12-24 に一度これで止まった）。
+
 ロールの権限は `amplifygen3` のアップロードと、`wanwan-park` の `production` 環境への公開だけ。アップロード用の操作（`CreateSourceUpload` など）は IAM でアプリを絞れないので、アカウント全体に効く。公開が権限不足で止まったら、Actions のログに出た操作名をテンプレートに足して 2 をもう一度実行する。
 
 `gh` を使わない場合は、GitHub のリポジトリの Settings → Secrets and variables → Actions → Variables に `AWS_ROLE_ARN` を作る。
