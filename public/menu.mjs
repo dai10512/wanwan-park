@@ -1,4 +1,4 @@
-// The menu gathers places and things to open (プール・ごはん・おさんぽ, ずかん, きせかえ),
+// The menu gathers places and things to open (プール・ごはん・おさんぽ・うみ, ずかん, きせかえ, おもちゃ),
 // so the bottom of the screen keeps only the buttons for playing with the dog.
 export function setupMenu(doc=document,target=globalThis){
   const menu=doc.querySelector('#menu')
@@ -31,7 +31,7 @@ export function setupMenu(doc=document,target=globalThis){
         const at=tiles.indexOf(doc.activeElement)
         if(tiles.length)tiles[at<0?(move>0?0:tiles.length-1):(at+move+tiles.length)%tiles.length].focus()
       }
-      const direct={KeyZ:'#book',KeyK:'#dress'}[event.code]
+      const direct={KeyZ:'#book',KeyK:'#dress',KeyO:'#toys'}[event.code]
       if(direct&&!event.repeat&&doc.body.classList.contains('walking')){
         event.preventDefault()
         close()

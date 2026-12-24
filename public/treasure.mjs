@@ -13,7 +13,8 @@ const items=[
   ['fashion','👕','おしゃれ','ふくを かってみよう'],
   ['nap','🌙','おやすみ','おひるねで 3かい なでよう'],
   ['beach','🌊','うみが きれい','うみで ゴミを ぜんぶ ひろおう'],
-  ['cafe','☕','カフェで ひとやすみ','うみの カフェに よろう']
+  ['cafe','☕','カフェで ひとやすみ','うみの カフェに よろう'],
+  ['toy','🖨️','ものづくり','うみの ゴミで おもちゃを つくろう']
 ]
 const key='wanwan-park-stickers-v1'
 const found=new Set()
@@ -182,6 +183,6 @@ export function treasure({world,oval,mesh,reward}){
     return false
   }
   refresh()
-  return {bind,cancel,update,collect,say,get target(){return target?.p??null},get paused(){return album.open||!!document.querySelector('#closet')?.open},
+  return {bind,cancel,update,collect,say,get target(){return target?.p??null},get paused(){return album.open||!!document.querySelector('#closet')?.open||!!document.querySelector('#toybox')?.open},
     show(visible){layer.visible=visible;if(!visible)cancel()}}
 }

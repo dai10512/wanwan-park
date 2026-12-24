@@ -30,6 +30,7 @@ jobs:
           node tests/wardrobe.mjs
           node tests/cleanup.mjs
           node tests/beach.mjs
+          node tests/printer.mjs
           node tests/menu.mjs
       - name: Packaging tests
         run: python3 -m unittest tests/deploy.py

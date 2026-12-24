@@ -72,18 +72,19 @@ article .hit{background:#00865e;box-shadow:0 0 0 .2cqw white}
 <nav id="directionPad" aria-label="あるく"><button data-move="ArrowUp" aria-label="うえ">↑</button><button data-move="ArrowLeft" aria-label="ひだり">←</button><button data-move="ArrowDown" aria-label="した">↓</button><button data-move="ArrowRight" aria-label="みぎ">→</button></nav>
 <nav id="walkPad" aria-label="いぬと あそぶ"><button data-move="KeyN"><kbd data-yomi="えぬ">N</kbd>なでる</button><button id="nap"><kbd data-yomi="えいち">H</kbd><em>おひるね</em></button><button id="rc" aria-pressed="false"><kbd data-yomi="あーる">R</kbd><em>ラジコン</em></button><button id="guide">たからさがし</button></nav>
 </div></footer>
-<nav id="top" aria-label="メニュー"><button id="menuButton" aria-haspopup="dialog" aria-controls="menu"><kbd data-yomi="えむ">M</kbd>メニュー</button><button id="back"><kbd data-yomi="えすけーぷ">Esc</kbd>もどる</button><strong id="bones">🦴 0</strong></nav>
+<nav id="top" aria-label="メニュー"><button id="menuButton" aria-haspopup="dialog" aria-controls="menu"><kbd data-yomi="えむ">M</kbd>メニュー</button><button id="back"><kbd data-yomi="えすけーぷ">Esc</kbd>もどる</button><strong id="scrap" hidden>♻️ 0</strong><strong id="bones">🦴 0</strong></nav>
 <dialog id="menu" aria-labelledby="menuTitle">
 <h2 id="menuTitle">メニュー</h2>
 <h3>ばしょ</h3>
 <nav id="modes" aria-label="あそびをえらぶ"><a href="?stage=pool">プール</a><a href="?stage=food">ごはん</a><a href="?stage=walk">おさんぽ</a><a href="?stage=sea">うみ</a></nav>
 <h3 id="panelTitle">あそび</h3>
-<nav id="panel" aria-label="あそび"><button id="book"><kbd data-yomi="ぜっと">Z</kbd>ずかん</button><button id="dress"><kbd data-yomi="けー">K</kbd>きせかえ</button></nav>
+<nav id="panel" aria-label="あそび"><button id="book"><kbd data-yomi="ぜっと">Z</kbd>ずかん</button><button id="dress"><kbd data-yomi="けー">K</kbd>きせかえ</button><button id="toys"><kbd data-yomi="おー">O</kbd>おもちゃ</button></nav>
 <p id="menuHint"><kbd>↑↓←→</kbd>えらぶ　<kbd data-yomi="えんたー">Enter</kbd>きめる</p>
 <button id="closeMenu"><kbd data-yomi="えすけーぷ">Esc</kbd>とじる</button>
 </dialog>
 
 <dialog id="closet" aria-labelledby="closetTitle"><h2 id="closetTitle">きせかえ</h2><p id="closetBones"></p><nav id="slots"></nav><canvas id="closetView"></canvas><ul id="clothes"></ul><p id="closetMessage"></p><p id="closetHint"><kbd>↑↓</kbd>ばしょ　<kbd>←→</kbd>ふく　<kbd data-yomi="えんたー">Enter</kbd>きめる</p><button id="closeCloset"><kbd data-yomi="えすけーぷ">Esc</kbd>とじる</button></dialog>
+<dialog id="toybox" aria-labelledby="toyTitle"><h2 id="toyTitle">おもちゃばこ</h2><p id="toyScrap"></p><ul id="toyList"></ul><p id="toyMessage" role="status"></p><p id="toyHint"><kbd>↑↓←→</kbd>えらぶ　<kbd data-yomi="えんたー">Enter</kbd>きめる</p><button id="closeToys"><kbd data-yomi="えすけーぷ">Esc</kbd>とじる</button></dialog>
 <dialog id="album" aria-labelledby="bookTitle">
 <h2 id="bookTitle">おさんぽ ずかん</h2>
 <p id="prize"></p>
