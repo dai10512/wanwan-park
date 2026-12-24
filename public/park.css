@@ -74,6 +74,8 @@ body:not(.walking) #menuButton kbd{display:none}
 #modes a[href$="pool"]::before{content:"💦";content:"💦"/""}
 #modes a[href$="food"]::before{content:"🍖";content:"🍖"/""}
 #modes a[href$="walk"]::before{content:"🌳";content:"🌳"/""}
+#modes a[href$="sea"]::before{content:"🌊";content:"🌊"/""}
+#modes{grid-template-columns:repeat(4,1fr)}
 #panel #book::before{content:"📖";content:"📖"/""}
 #panel #dress::before{content:"👕";content:"👕"/""}
 #modes a[aria-current]{background:#116d91;color:white}
