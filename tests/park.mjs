@@ -34,7 +34,7 @@ function el(){
  return obj
 }
 const select=q=>cache[q]??=el()
-const pads=['KeyN','ArrowUp','ArrowLeft','ArrowDown','ArrowRight'].map(code=>{
+const pads=['ArrowUp','ArrowLeft','ArrowDown','ArrowRight'].map(code=>{
  const pad=select('[data-move="'+code+'"]')
  pad.dataset.move=code
  pad.setPointerCapture=noop
@@ -42,7 +42,8 @@ const pads=['KeyN','ArrowUp','ArrowLeft','ArrowDown','ArrowRight'].map(code=>{
 })
 const modes=Array.from({length:4},el),markers=Array.from({length:3},el)
 Object.assign(globalThis,{innerWidth:1280,innerHeight:800,devicePixelRatio:1,window:globalThis,location:{search:''},history:{replaceState:noop},matchMedia:()=>({matches:false}),document:{body:el(),querySelector:select,querySelectorAll:q=>q==='i'?markers:q==='#modes a'?modes:q==='[data-move]'?pads:[],createElement:el,addEventListener:(name,f,capture)=>{if(capture)(events.capture??=[]).push(f)}},addEventListener:(name,f)=>(events[name]??=[]).push(f),fake:{domElement:el(),setPixelRatio:noop,setSize:noop,render(world,cam){world.updateMatrixWorld();cam.updateMatrixWorld()},setAnimationLoop(f){this.draw=f}}})
-const saved=new Map()
+// 'nap' is a sticker from an older version. It must not count any more.
+const saved=new Map([['wanwan-park-stickers-v1','["nap"]']])
 Object.defineProperty(globalThis,'localStorage',{value:{getItem:k=>saved.get(k),setItem:(k,v)=>saved.set(k,v)}})
 const root='file://'+process.cwd()+'/public/'
 const src=readFileSync('public/pool.mjs','utf8').replaceAll("from './","from '"+root).replaceAll('new T.WebGLRenderer({antialias:true})','fake')+'\nexport {walking,nextKey,state,park,world,stroll}'
@@ -62,10 +63,8 @@ if(process.argv.includes('--slow')){
   seconds(20)
   assert.equal(m.state,'finished')
   key('Escape');seconds(2)
-  key('KeyH');seconds(3)
-  for(let i=0;i<3;i++){key('KeyN');seconds(1.5)}
-  assert(JSON.parse(saved.get('wanwan-park-stickers-v1')).includes('nap'))
-  console.log('20 Hz race, resume and bedtime OK')
+  assert(m.walking)
+  console.log('20 Hz race and resume OK')
   process.exit(0)
 }
 if(process.argv.includes('--tap')){
@@ -162,7 +161,6 @@ for(const dir of ['ArrowDown','ArrowLeft','ArrowRight','ArrowDown','ArrowRight',
 console.log('walk-in and moving fetch OK')
 
 // Keys in the games: Space plays, Esc comes back. Number keys no longer change the place.
-key('KeyN');run(10)
 modes[1].onclick({preventDefault:noop});run(400)
 assert(!m.walking&&m.park,'food by key')
 for(let n=0;n<5;n++){key('Space');assert.equal(m.state,'busy');run(180)}
@@ -188,22 +186,6 @@ assert(!m.walking,'3 does not leave the pool')
 select('#back').onclick();run(10)
 assert(m.walking,'もどる goes back to the walk')
 console.log('keyboard only OK')
-
-// Three spaced strokes settle the dog. Walking or H wakes it.
-const nap=select('#nap')
-key('KeyH');run(150)
-assert.equal(nap.textContent,'おこす')
-assert(!m.safeToRefresh(),'no update at bedtime')
-key('KeyN');key('KeyN');key('KeyN')
-assert(!JSON.parse(saved.get('wanwan-park-stickers-v1')).includes('nap'))
-run(90);select('[data-move="KeyN"]').onclick();run(90);key('KeyN')
-assert(JSON.parse(saved.get('wanwan-park-stickers-v1')).includes('nap'))
-key('KeyH');run(30)
-assert.equal(nap.textContent,'おひるね')
-key('KeyH');run(120)
-key('ArrowRight');key('ArrowRight','keyup');run(60)
-assert.equal(nap.textContent,'おひるね')
-console.log('nap OK')
 
 // R starts the RC car: the owner stays put, the car drives off and the dog runs after it.
 const rc=select('#rc'),before=m.stroll.spots
@@ -251,7 +233,7 @@ const Vec=m.world.position.constructor
 for(const [x,z] of [[-2.7,-3.6],[7.7,5.5],[-14,-3],[-5,16],[15,16]]){
   hunt.update(1,new Vec(x,0,z),0,true)
 }
-assert.equal(new Set(JSON.parse(saved.get('wanwan-park-stickers-v1'))).size,9)
+assert.deepEqual(new Set(JSON.parse(saved.get('wanwan-park-stickers-v1'))),new Set(['fetch','pool','food','flower','acorn','bow','mushroom','star']))
 assert.equal(select('#guide').hidden,true)
 console.log('collection OK')
 

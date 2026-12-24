@@ -64,7 +64,7 @@ kbd[data-yomi]::before{content:attr(data-yomi);font-size:10px;line-height:1.1;le
 /* ===== Controls =====
    Phones first: the 3D park keeps the middle of the screen.
    Top: the menu button (places, ずかん, きせかえ), もどる in the pool and food corner, and the bones.
-   Bottom: the walking pad under the left thumb and the play buttons under the right thumb.
+   Bottom: the walking pad in the middle and the play buttons under the right thumb.
    New things to do go into #walkPad; new places or settings go into the menu grid. */
 :root{--edge-l:max(10px,env(safe-area-inset-left));--edge-r:max(10px,env(safe-area-inset-right));--edge-b:max(10px,env(safe-area-inset-bottom));--edge-t:max(8px,env(safe-area-inset-top))}
 @media(hover:none){#top kbd,#menu kbd,#bar kbd,#closet kbd,#album kbd,#toybox kbd{display:none}}
@@ -123,17 +123,15 @@ body:not(.walking):not(.food) #bar:not(:has(#prompt button:not([hidden]))){displ
 #bar #feed[hidden]{display:none}
 #walkPad,#directionPad,.walking header,.walking #keyboard{display:none}
 
-/* Bottom while walking: no panel, just the two thumb clusters over the park. */
+/* Bottom while walking: no panel, just the stick and the play buttons over the park. */
 .walking footer{padding:0}
-.walking #bar{display:grid;grid-template-columns:auto 1fr auto;grid-template-areas:"hint hint hint" "pad . act";align-items:end;gap:8px;width:100%;max-width:none;margin:0;padding:0 var(--edge-r) var(--edge-b) var(--edge-l);background:none;border-radius:0;box-shadow:none;pointer-events:none}
+.walking #bar{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);grid-template-areas:"hint hint hint" ". pad act";align-items:end;gap:8px;width:100%;max-width:none;margin:0;padding:0 var(--edge-r) var(--edge-b) var(--edge-l);background:none;border-radius:0;box-shadow:none;pointer-events:none}
 .walking #bar>*{pointer-events:auto}
-#bedtimeHint{grid-area:hint;justify-self:center;margin:0;padding:6px 14px;border-radius:18px;background:#fffffff0;color:#494577;font-size:16px;box-shadow:0 3px #133e6722}
 .walking #bar::before{grid-area:hint;justify-self:center;content:"↑↓←→ で あるく　じめんを おすと ボール";padding:3px 10px;background:#ffffffed;border-radius:10px;font-size:12px;white-space:nowrap;pointer-events:none}
 .rc.walking #bar::before{content:"↑↓←→ で ラジコンを うごかす"}
 .guiding.walking #bar::before{content:"↑ を おして ついていこう";background:#fff1be}
-.bedtime.walking #bar::before{display:none}
 
-.walking #walkPad{grid-area:act;display:grid;grid-template-columns:repeat(2,min(88px,22vw));gap:8px}
+.walking #walkPad{grid-area:act;justify-self:end;display:grid;grid-template-columns:repeat(2,min(88px,22vw));gap:8px}
 /* Labels change while playing (とってきて！, しまう, さがすのを やめる), so they may wrap onto two lines. */
 #walkPad button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:auto;min-width:min(80px,20vw);height:auto;min-height:58px;padding:5px 2px;border:0;border-radius:20px;background:#fffffff0;color:#133e67;font-size:13px;line-height:1.1;letter-spacing:0;word-break:keep-all;overflow-wrap:anywhere;box-shadow:0 4px #133e6733}
 #walkPad button[hidden]{display:none}
@@ -144,13 +142,11 @@ body:not(.walking):not(.food) #bar:not(:has(#prompt button:not([hidden]))){displ
 #walkPad button.held{background:#ffdf66}
 #walkPad button:disabled{opacity:.55}
 #walkPad #guide{background:#036951;color:white}
-#walkPad #nap[aria-pressed="true"]{background:#e2dbfa;color:#433a77}
 #walkPad #rc[aria-pressed="true"]{background:#d6f0dc;color:#1f5130}
-.bedtime #walkPad [data-move="KeyN"]:enabled{background:#ffe3a2;color:#56390b;outline:3px solid #cb963b}
 
 /* Wide screens and phones held sideways: the play buttons fit on one row, centred when there is no arrow pad. */
 @media(min-width:721px){
- .walking #walkPad{grid-template-columns:repeat(6,auto);grid-area:auto;grid-column:1/-1;grid-row:2;justify-self:center}
+ .walking #walkPad{grid-template-columns:repeat(2,auto);grid-area:auto;grid-column:1/-1;grid-row:2;justify-self:center}
 }
 /* The walking stick appears on touch screens; keyboards use the arrow keys. */
 @media(any-pointer:coarse){
@@ -163,8 +159,9 @@ body:not(.walking):not(.food) #bar:not(:has(#prompt button:not([hidden]))){displ
  #stick.held #stickKnob{transition:none;background:#ffc93d}
  .walking #walkPad{grid-area:act;justify-self:end}
 }
-@media(any-pointer:coarse) and (min-width:721px) and (max-width:879px){
- .walking #walkPad{grid-template-columns:repeat(3,auto)}
+/* On a narrow screen the buttons stack, so they stay clear of the stick in the middle. */
+@media(any-pointer:coarse) and (max-width:720px){
+ .walking #walkPad{grid-template-columns:min(88px,22vw)}
 }
 
 #closeCloset kbd,#closeBook kbd{vertical-align:middle}

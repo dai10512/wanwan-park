@@ -316,7 +316,6 @@ addEventListener('keydown',event=>{
     else if(event.code==='KeyZ'){event.preventDefault();document.querySelector('#book').click()}
     else if(event.code==='KeyO'){event.preventDefault();document.querySelector('#toys').click()}
     else if(event.code==='KeyT'&&!guide.hidden){event.preventDefault();guide.click()}
-    else if(event.code==='KeyH'){event.preventDefault();document.querySelector('#nap').onclick()}
     return
   }
   if(event.code==='Space'||event.code==='Enter'||event.code==='NumpadEnter'){
