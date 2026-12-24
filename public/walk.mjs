@@ -4,6 +4,8 @@ import {contact,parkLife} from './park-life.mjs'
 import {treasure} from './treasure.mjs'
 import {navigation,gates,shore,onShore} from './paths.mjs'
 import {beach} from './beach.mjs'
+import {printer,toyModel,toyById} from './printer.mjs'
+import {toybox,gather,using} from './toys.mjs'
 import {landmarks} from './landmarks.mjs'
 import {rcCar} from './rc-car.mjs'
 import * as T from './three.mjs'
@@ -150,12 +152,27 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
   const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)')
   const signs=landmarks(world,box,oval,mesh)
   obstacles.push({x:7.6,z:-2,r:1.8,g:world},{x:12,z:-1,r:1.15,g:world})
-  const seaside=beach({world,box,oval,mesh,shade,obstacles,say:text=>hunt.say(text),reward,collect:id=>hunt.collect(id)})
+  const seaside=beach({world,box,oval,mesh,shade,obstacles,say:text=>hunt.say(text),reward,collect:id=>hunt.collect(id),gather})
+  const scrapLabel=document.querySelector('#scrap')
+  const maker=printer({world,box,oval,mesh,shade,obstacles,say:text=>hunt.say(text),reward,collect:id=>hunt.collect(id),
+    open:()=>toys.open(),
+    done(){pet=.85;love=1.2;reward.bark()}})
+  const toys=toybox({atPrinter:()=>maker.near(pos),onOpen:()=>release(),onMake:toy=>maker.start(toy)})
   const nav=navigation(obstacles)
   const mess=cleanup({world,oval,nav,say:hunt.say,reward})
-  const ball=group(world)
-  oval(ball,0xff4829,0,0,0,.24,.24,.24)
-  oval(ball,0xffed67,0,0,0,.255,.09,.255)
+  // What the child throws: the ball, or a toy printed at the beach.
+  const ball=group(world),models=new Map()
+  let thrown=toyById(using())
+  function pickToy(){
+    thrown=toyById(using())
+    if(!models.has(thrown.id)){
+      const model=toyModel(thrown,{oval,mesh})
+      ball.add(model)
+      models.set(thrown.id,model)
+    }
+    for(const [id,model] of models)model.visible=id===thrown.id
+  }
+  pickToy()
   ball.visible=false
   const ballShadow=shade(0,0,.24,.18)
   ballShadow.visible=false
@@ -220,6 +237,8 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
     wake()
     const flight=.42+Math.sqrt(end.distanceTo(pos))*.18
     toss={age:0,start:pos.clone(),end,carried:false,flight}
+    pickToy()
+    ball.rotation.set(0,0,0)
     aim.visible=true
     aim.position.set(end.x,.07,end.z)
     person.rotation.y=Math.atan2(end.x-pos.x,end.z-pos.z)
@@ -358,7 +377,7 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
   addEventListener('keyup',e=>keys.delete(e.code))
   function release(){stopMotion();drag=null}
   addEventListener('blur',release)
-  for(const selector of ['#book','#dress'])document.querySelector(selector).addEventListener('click',release)
+  for(const selector of ['#book','#dress','#toys'])document.querySelector(selector).addEventListener('click',release)
   canvas.style.cssText='pointer-events:auto;touch-action:none;cursor:grab'
   const ray=new T.Raycaster(),ground=new T.Plane(new T.Vector3(0,1,0),0)
   function pick(e){
@@ -496,6 +515,8 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
       if(!hunt.target)clearBall()
     }
     seaside.update(t,delta,pos,active&&!rc&&!destination)
+    maker.update(t,delta,pos,active&&!rc&&!destination&&!toss&&!hunt.target)
+    scrapLabel.hidden=!onShore(pos.x,pos.z)
     if(hunt.target&&pup.distanceTo(pos)>5.2){
       hunt.cancel()
       clearBall()
@@ -637,7 +658,9 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
       if(!toss.carried){
         ball.position.lerpVectors(toss.start,toss.end,u)
         ball.position.y=.27+1.1*(1-u)+2*toss.flight*bounce(u)+.35*bounce((toss.age-toss.flight)/.28)
-        ball.rotation.z=8*u
+        // A frisbee spins flat; everything else tumbles.
+        if(thrown.flat)ball.rotation.y=16*u
+        else ball.rotation.z=8*u
         if(toss.age>toss.flight+.14&&pup.distanceTo(toss.end)<1.04){
           head.rotation.z=-.62
           if(toss.age>toss.flight+.28){
@@ -651,6 +674,7 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
       }
       if(toss.carried){
         head.localToWorld(ball.position.set(.9,-.19,0))
+        ball.rotation.set(0,turn,0)
         if(pup.distanceTo(pos)<1.4){
           clearBall()
           hunt.collect('fetch')
@@ -690,6 +714,7 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
       const depth=dx*Math.sin(yaw)+dz*Math.cos(yaw)
       o.g.visible=!(o.r<1&&depth>0&&depth<radius&&Math.abs(dx*Math.cos(yaw)-dz*Math.sin(yaw))<2.3)
     }
+    if(maker.printing&&!walking&&!toss&&!rc)maker.look(camera)
     for(const pad of pads)pad.classList.toggle('held',keys.has(pad.dataset.move))
     return {world,camera,head}
   }
@@ -707,10 +732,10 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
       for(const o of obstacles)o.g.visible=true
     }
   }
-  return {world,camera,draw,go,show,hunt,
+  return {world,camera,draw,go,show,hunt,toybox:toys,maker,
     get destination(){return destination},
     // Read-only positions for the tests: the owner, the dog and (while driving) the RC car.
     get spots(){return {owner:pos.clone(),dog:pup.clone(),car:rc?car.position.clone():null}},
-    get idle(){return active&&!rc&&!resting&&!toss&&!destination&&!drag&&!keys.size&&still>3&&!hunt.target&&!hunt.paused}
+    get idle(){return active&&!rc&&!maker.printing&&!resting&&!toss&&!destination&&!drag&&!keys.size&&still>3&&!hunt.target&&!hunt.paused}
   }
 }

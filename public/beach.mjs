@@ -5,9 +5,9 @@ import * as T from './three.mjs'
 
 const BATCH=5,REFILL=20
 // Where the trash washes up (local x, z): along the wet sand, clear of the parasol and the cafe.
-const strand=[[-13,3.6],[-9.5,2.2],[-5.5,3.8],[-2,1.6],[1.5,3.4],[4.5,2.4],[9,3.7],[12.5,1.8],[14.5,3.2],[-11.5,.6],[3,.4],[10.5,.2]]
+export const strand=[[-13,3.6],[-9.5,2.2],[-5.5,3.8],[-2,1.6],[1.5,3.4],[4.5,2.4],[9,3.7],[12.5,1.8],[14.5,3.2],[-11.5,.6],[3,.4],[10.5,.2]]
 
-export function beach({world,box,oval,mesh,shade,obstacles,say,reward,collect}){
+export function beach({world,box,oval,mesh,shade,obstacles,say,reward,collect,gather=()=>{}}){
   const g=new T.Group()
   g.position.set(shore.x,0,shore.z)
   world.add(g)
@@ -170,9 +170,10 @@ export function beach({world,box,oval,mesh,shade,obstacles,say,reward,collect}){
         item.p.visible=false
         left--
         earn(PAY.trash)
+        gather(1)
         reward.correct()
         if(left){
-          say('✨ ひろった！ のこり '+left+'こ　🦴+'+PAY.trash)
+          say('✨ ひろった！ のこり '+left+'こ　🦴+'+PAY.trash+' ♻️+1')
         }else{
           earn(PAY.beach)
           collect('beach')

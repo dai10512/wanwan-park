@@ -13,6 +13,8 @@ scene.scale.set(.8,.65,.68)
 const renderer=new T.WebGLRenderer({antialias:true})
 // 1.5 keeps edges crisp on Retina screens while drawing about half the pixels of 2.
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.5))
+// The 3D printer shows a toy only up to the layer it has reached.
+renderer.localClippingEnabled=true
 document.body.prepend(renderer.domElement)
 const white=0xfff9ed, blue=0x126ca7, red=0xff5042, fur=0xe48a33, dark=0x352126
 const materials=new Map()
@@ -300,7 +302,7 @@ const album=document.querySelector('#album'),guide=document.querySelector('#guid
 document.querySelector('#back').onclick=()=>{if(!walking)travel('walk')}
 addEventListener('keydown',event=>{
   if(event.ctrlKey||event.metaKey||event.altKey) return
-  if(wardrobe.open)return
+  if(wardrobe.open||stroll.toybox.isOpen)return
   if((event.code==='Space'||event.code==='Enter')&&event.target?.matches?.('button:focus-visible,a:focus-visible'))return
   if(stroll.hunt.paused){
     if(event.code==='KeyZ'||event.code==='Space'||event.code==='Enter'){event.preventDefault();album.close()}
@@ -312,6 +314,7 @@ addEventListener('keydown',event=>{
     if(event.repeat) return
     if(event.code==='KeyK'){event.preventDefault();document.querySelector('#dress').click()}
     else if(event.code==='KeyZ'){event.preventDefault();document.querySelector('#book').click()}
+    else if(event.code==='KeyO'){event.preventDefault();document.querySelector('#toys').click()}
     else if(event.code==='KeyT'&&!guide.hidden){event.preventDefault();guide.click()}
     else if(event.code==='KeyH'){event.preventDefault();document.querySelector('#nap').onclick()}
     return
