@@ -23,6 +23,20 @@ class PackageContents(unittest.TestCase):
                 site_files(public)
 
 
+class VersionedLayout(unittest.TestCase):
+    # A stale CDN copy of one module must never meet a newer index.html.
+    def test_modules_live_in_a_content_hashed_folder(self):
+        layout = runpy.run_path(str(ROOT / "scripts/package-site.py"))["layout"]
+        folder, files = layout(ROOT / "public")
+        self.assertRegex(folder, r"^v/[0-9a-f]{12}$")
+        self.assertFalse([name for name in files if "/" not in name and name.endswith((".mjs", ".css"))])
+        html = files["index.html"].decode()
+        for name in ("park.css", "pool.mjs", "menu.mjs", "live.mjs"):
+            self.assertIn(f"./{folder}/{name}", html)
+            self.assertIn(f"{folder}/{name}", files)
+        self.assertEqual(layout(ROOT / "public")[0], folder)
+
+
 class PublicHosting(unittest.TestCase):
     def deploy(self, has_command=True, deploy_exit=0):
         with tempfile.TemporaryDirectory() as directory:
@@ -33,7 +47,7 @@ class PublicHosting(unittest.TestCase):
 echo "$*" >> "$CALLS"
 case "$2" in
   help) exit "$HELP_EXIT" ;;
-  deploy) ls -A "$4" > "$STAGED"; echo 'Visit: https://example.invalid/'; exit "$DEPLOY_EXIT" ;;
+  deploy) (cd "$4" && find . -type f | sed 's|^\./||') > "$STAGED"; echo 'Visit: https://example.invalid/'; exit "$DEPLOY_EXIT" ;;
 esac
 """)
             aws.chmod(0o755)
@@ -57,8 +71,9 @@ esac
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("--app wanwan-park -e production --region ap-northeast-1", calls[-1])
         self.assertIn("https://example.invalid/", result.stdout)
-        site_files = runpy.run_path(str(ROOT / "scripts/package-site.py"))["site_files"]
-        self.assertEqual(sorted(files), sorted(path.name for path in site_files(ROOT / "public")))
+        layout = runpy.run_path(str(ROOT / "scripts/package-site.py"))["layout"]
+        _, expected = layout(ROOT / "public")
+        self.assertEqual(sorted(files), sorted(expected))
 
     def test_failed_deploy_is_reported(self):
         result, _, _ = self.deploy(deploy_exit=1)
