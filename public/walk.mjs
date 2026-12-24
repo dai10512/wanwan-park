@@ -354,7 +354,7 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
     glide.set(0,0,0)
     strideTime=0
   }
-  let yaw=0,pitch=.39,drag=null,stride=0,still=0,love=.01,turn=-Math.PI/2
+  let yaw=0,pitch=.39,zoom=1,zoomGoal=1,pinch=null,drag=null,stride=0,still=0,love=.01,turn=-Math.PI/2
   const moves=['KeyN','KeyR','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyA','KeyD','KeyW','KeyS','KeyQ','KeyE']
   function down(code){
     if(!active||hunt.paused)return
@@ -387,13 +387,38 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
     const point=ray.ray.intersectPlane(ground,new T.Vector3())
     return point&&pos.distanceTo(point)>=1&&nav.clear(point.x,point.z)?point:null
   }
+  // Zoom: the mouse wheel (or a trackpad pinch) and a two-finger pinch on touch screens.
+  const ZOOM_MIN=.55,ZOOM_MAX=1.8,fingers=new Map()
+  const setZoom=z=>zoomGoal=T.MathUtils.clamp(z,ZOOM_MIN,ZOOM_MAX)
+  const spread=()=>{const [a,b]=[...fingers.values()];return Math.hypot(a.x-b.x,a.y-b.y)||1}
+  canvas.onwheel=e=>{
+    if(!active)return
+    e.preventDefault()
+    setZoom(zoomGoal*Math.exp(e.deltaY*(e.ctrlKey?.01:.0015)))
+  }
   canvas.onpointerdown=e=>{
-    if(!active||e.button!==0||drag)return
+    if(!active)return
+    if(e.pointerType==='touch'){
+      fingers.set(e.pointerId,{x:e.clientX,y:e.clientY})
+      if(fingers.size===2){
+        canvas.setPointerCapture(e.pointerId)
+        drag=null
+        aim.visible=false
+        pinch={spread:spread(),zoom:zoomGoal}
+        return
+      }
+    }
+    if(e.button!==0||drag||pinch)return
     canvas.setPointerCapture(e.pointerId)
     drag={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false}
   }
   canvas.onpointermove=e=>{
     if(!active)return
+    if(fingers.has(e.pointerId))fingers.set(e.pointerId,{x:e.clientX,y:e.clientY})
+    if(pinch){
+      if(fingers.size===2)setZoom(pinch.zoom*pinch.spread/spread())
+      return
+    }
     if(!drag&&(toss||destination||rc))return
     if(!drag){
       const point=pick(e)
@@ -412,8 +437,15 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
     drag.x=e.clientX
     drag.y=e.clientY
   }
+  function lift(e){
+    fingers.delete(e.pointerId)
+    if(pinch&&fingers.size<2)pinch=null
+  }
+  canvas.onpointercancel=lift
   canvas.onpointerup=e=>{
-    if(!drag||drag.id!==e.pointerId)return
+    const pinching=!!pinch
+    lift(e)
+    if(pinching||!drag||drag.id!==e.pointerId)return
     if(!drag.moved&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<7){
       const point=pick(e)
       if(point==='pet'){
@@ -695,7 +727,8 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
       camera.aspect=innerWidth/innerHeight
       camera.updateProjectionMatrix()
     }
-    const radius=Math.max(6.8,5/camera.aspect)
+    zoom=T.MathUtils.damp(zoom,zoomGoal,10,dt)
+    const radius=Math.max(6.8,5/camera.aspect)*zoom
     // While driving, the camera glides over to follow the car.
     rcBlend=T.MathUtils.damp(rcBlend,rc?1:0,4,dt)
     const focus=cameraFocus.lerpVectors(pos,car.position,rcBlend)

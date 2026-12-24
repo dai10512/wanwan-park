@@ -118,6 +118,25 @@ assert(!document.body.classList.contains('fetching'),'the fetch is over')
 c.onpointerdown(tap(400,365));c.onpointermove(tap(350,365));c.onpointerup(tap(350,365))
 c.onpointerdown(tap(350,365));c.onpointerup(tap(350,365));key('ArrowRight');run(60);key('ArrowRight','keyup');run(220)
 assert(!document.body.classList.contains('fetching'),'the fetch is over')
+{
+ // The wheel and a two-finger pinch move the camera closer or farther, within limits.
+ const away=()=>m.stroll.camera.position.distanceTo(m.stroll.spots.owner)
+ const wheel=deltaY=>{c.onwheel({deltaY,ctrlKey:false,preventDefault:noop});run(60)}
+ const base=away()
+ wheel(-300);const near=away()
+ assert(near<base*.8,'scrolling up zooms in')
+ for(let i=0;i<20;i++)wheel(-300)
+ assert(away()>base*.5,'zoom in stops at a limit')
+ for(let i=0;i<20;i++)wheel(300)
+ assert(away()<base*1.9&&away()>base*1.5,'zoom out stops at a limit')
+ const finger=(pointerId,clientX)=>({pointerId,pointerType:'touch',button:0,clientX,clientY:400})
+ c.onpointerdown(finger(1,500));c.onpointerdown(finger(2,700))
+ c.onpointermove(finger(2,900));run(60)
+ assert(away()<base*1.2,'spreading two fingers zooms in')
+ c.onpointerup(finger(2,900));c.onpointerup(finger(1,500))
+ assert(!document.body.classList.contains('fetching'),'a pinch does not throw the ball')
+ wheel(0)
+}
 for(const index of [0,1,0]){
  modes[index].onclick({preventDefault:noop})
  run(320)
