@@ -162,7 +162,8 @@ export function treasure({world,oval,mesh,reward}){
       target=nearest
       document.body.classList.add('guiding')
       keyed(guide,'T','さがすのを やめる')
-      say('↑ を おして ついていこう！')
+      // A phone has no ↑ key: there the ring (stick) is what walks.
+      say(matchMedia('(any-pointer:coarse)').matches?'わっかを うえに ずらして ついていこう！':'↑ を おして ついていこう！')
     }
   }
   function update(t,pos,yaw,canFind){
