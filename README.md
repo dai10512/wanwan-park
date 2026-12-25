@@ -50,6 +50,9 @@ python3 server.py
 
 ```sh
 node tests/park.mjs
+node tests/park.mjs --tap
+node tests/park.mjs --guide
+node tests/park.mjs --slow
 node tests/wardrobe.mjs
 node tests/cleanup.mjs
 node tests/beach.mjs
