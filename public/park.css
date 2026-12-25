@@ -162,6 +162,27 @@ body:not(.walking):not(.food) #bar:not(:has(#prompt button:not([hidden]))){displ
  #stick.held #stickKnob{transition:none;background:#ffc93d}
  .walking #walkPad{grid-area:act;justify-self:end}
 }
+/* The round button at the bottom right (dial.mjs): on a touch screen it holds メニュー, ラジコン, たからさがし and the bones. */
+#dial{display:none}
+.dialed #top,.dialed #walkPad{display:none}
+.dialed.walking #dial{grid-area:act;justify-self:end;display:flex;flex-direction:column;align-items:flex-end;gap:10px}
+#dialList{display:none;flex-direction:column;align-items:flex-end;gap:8px}
+#dial.open #dialList{display:flex}
+#dialList [hidden]{display:none}
+#dialList>button{display:flex;align-items:center;gap:6px;width:auto;height:50px;padding:0 14px;border:0;border-radius:25px;background:#fffffff0;color:#133e67;font-size:15px;letter-spacing:0;white-space:nowrap;box-shadow:0 3px #133e6733}
+#dialList>button:active{transform:translateY(2px);box-shadow:0 1px #133e6733}
+#dialList em{font-style:normal}
+#dialList #guide{background:#036951;color:white}
+#dialList #rc[aria-pressed="true"]{background:#d6f0dc;color:#1f5130}
+#dialList #bones,#dialList #scrap{margin:0}
+#dialButton{position:relative;width:64px;height:64px;padding:0;border:0;border-radius:50%;background:#ffdb54;color:#633e0d;font-size:34px;line-height:1;box-shadow:0 4px #c99a1d}
+#dialButton span{display:block;transition:transform .15s}
+#dial.open #dialButton span{transform:rotate(45deg)}
+#dialButton:active{transform:translateY(3px);box-shadow:0 1px #c99a1d}
+#dialBones{position:absolute;top:-8px;right:-8px;min-width:24px;padding:2px 6px;border-radius:12px;background:#fff1bf;color:#744b13;font-size:13px;font-weight:bold;box-shadow:0 2px #744b1333}
+#dialBones::before{content:"🦴"}
+#dial.open #dialBones{display:none}
+#dialButton:focus-visible,#dialList>button:focus-visible{outline:3px solid #125983;outline-offset:2px}
 /* Phones held sideways: the stick rests at the bottom left for the left thumb, the buttons at the right for the right thumb. */
 @media(any-pointer:coarse) and (orientation:landscape){
  .walking #directionPad{max-width:calc(50vw - var(--edge-l))}

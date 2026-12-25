@@ -50,3 +50,5 @@ export function setupMenu(doc=document,target=globalThis){
   return {open,close,get isOpen(){return menu.open}}
 }
 if(globalThis.document?.querySelector?.('#menu'))setupMenu()
+// The round button that gathers the walk's buttons on a touch screen (dial.mjs).
+if(globalThis.document?.querySelector?.('#dial'))import('./dial.mjs').catch(console.warn)
