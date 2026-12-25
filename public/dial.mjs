@@ -26,6 +26,9 @@ function update(){
   doc.body.classList.toggle('dialed',want)
 }
 function copyBones(){badge.textContent=bones.textContent.replace(/[^0-9]/g,'')}
+// While a hunt is on, 「さがすのを やめる」 stays out above the round button, so stopping is one tap.
+const guide=doc.querySelector('#guide')
+function copyHunt(){dial.classList.toggle('hunting',guide.textContent.includes('やめる'))}
 button.addEventListener('click',()=>setOpen(!dial.classList.contains('open')))
 // Picking something closes the stack; a tap anywhere else closes it too.
 list.addEventListener('click',event=>{if(event.target.closest('button'))setOpen(false)})
@@ -38,6 +41,8 @@ doc.addEventListener('keydown',event=>{
 })
 new MutationObserver(update).observe(doc.body,{attributes:true,attributeFilter:['class']})
 new MutationObserver(copyBones).observe(bones,{childList:true,characterData:true,subtree:true})
+new MutationObserver(copyHunt).observe(guide,{childList:true,characterData:true,subtree:true})
 touch.addEventListener('change',update)
 copyBones()
+copyHunt()
 update()

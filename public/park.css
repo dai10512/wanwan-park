@@ -162,12 +162,15 @@ body:not(.walking):not(.food) #bar:not(:has(#prompt button:not([hidden]))){displ
  #stick.held #stickKnob{transition:none;background:#ffc93d}
  .walking #walkPad{grid-area:act;justify-self:end}
 }
-/* The round button at the bottom right (dial.mjs): on a touch screen it holds メニュー, ラジコン, たからさがし and the bones. */
+/* The round menu button at the bottom right (dial.mjs): on a touch screen it holds メニュー, ラジコン, たからさがし and the bones. */
 #dial{display:none}
 .dialed #top,.dialed #walkPad{display:none}
 .dialed.walking #dial{grid-area:act;justify-self:end;display:flex;flex-direction:column;align-items:flex-end;gap:10px}
 #dialList{display:none;flex-direction:column;align-items:flex-end;gap:8px}
-#dial.open #dialList{display:flex}
+#dial.open #dialList,#dial.hunting #dialList{display:flex}
+#dial.hunting:not(.open) #dialList>:not(#guide){display:none}
+/* 「さがすのを やめる」 is long: two short lines keep it clear of the stick in the middle. */
+#dial.hunting #dialList #guide{height:auto;min-height:50px;max-width:104px;padding:6px 12px;border-radius:18px;font-size:14px;line-height:1.3;white-space:normal;text-align:center}
 #dialList [hidden]{display:none}
 #dialList>button{display:flex;align-items:center;gap:6px;width:auto;height:50px;padding:0 14px;border:0;border-radius:25px;background:#fffffff0;color:#133e67;font-size:15px;letter-spacing:0;white-space:nowrap;box-shadow:0 3px #133e6733}
 #dialList>button:active{transform:translateY(2px);box-shadow:0 1px #133e6733}
@@ -176,8 +179,15 @@ body:not(.walking):not(.food) #bar:not(:has(#prompt button:not([hidden]))){displ
 #dialList #rc[aria-pressed="true"]{background:#d6f0dc;color:#1f5130}
 #dialList #bones,#dialList #scrap{margin:0}
 #dialButton{position:relative;width:64px;height:64px;padding:0;border:0;border-radius:50%;background:#ffdb54;color:#633e0d;font-size:34px;line-height:1;box-shadow:0 4px #c99a1d}
-#dialButton span{display:block;transition:transform .15s}
-#dial.open #dialButton span{transform:rotate(45deg)}
+/* Three lines (≡) like most phone menus; when open they fold into ✕. */
+#dialButton span,#dialButton span::before,#dialButton span::after{display:block;width:26px;height:4px;border-radius:2px;background:currentColor;transition:transform .15s,background-color .15s}
+#dialButton span{position:relative;margin:auto}
+#dialButton span::before,#dialButton span::after{content:"";position:absolute;left:0}
+#dialButton span::before{top:-9px}
+#dialButton span::after{top:9px}
+#dial.open #dialButton span{background-color:transparent}
+#dial.open #dialButton span::before{transform:translateY(9px) rotate(45deg)}
+#dial.open #dialButton span::after{transform:translateY(-9px) rotate(-45deg)}
 #dialButton:active{transform:translateY(3px);box-shadow:0 1px #c99a1d}
 #dialBones{position:absolute;top:-8px;right:-8px;min-width:24px;padding:2px 6px;border-radius:12px;background:#fff1bf;color:#744b13;font-size:13px;font-weight:bold;box-shadow:0 2px #744b1333}
 #dialBones::before{content:"🦴"}
