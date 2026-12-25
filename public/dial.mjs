@@ -30,6 +30,12 @@ button.addEventListener('click',()=>setOpen(!dial.classList.contains('open')))
 // Picking something closes the stack; a tap anywhere else closes it too.
 list.addEventListener('click',event=>{if(event.target.closest('button'))setOpen(false)})
 doc.addEventListener('pointerdown',event=>{if(dial.classList.contains('open')&&!dial.contains(event.target))setOpen(false)},true)
+// Escape closes it as well (a tablet with a keyboard) and puts the focus back on the round button.
+doc.addEventListener('keydown',event=>{
+  if(event.key!=='Escape'||!dial.classList.contains('open'))return
+  setOpen(false)
+  button.focus()
+})
 new MutationObserver(update).observe(doc.body,{attributes:true,attributeFilter:['class']})
 new MutationObserver(copyBones).observe(bones,{childList:true,characterData:true,subtree:true})
 touch.addEventListener('change',update)
