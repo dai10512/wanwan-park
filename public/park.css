@@ -151,13 +151,21 @@ body:not(.walking):not(.food) #bar:not(:has(#prompt button:not([hidden]))){displ
 /* The walking stick appears on touch screens; keyboards use the arrow keys. */
 @media(any-pointer:coarse){
  .walking #bar::before{display:none}
- /* A round stick: press inside the ring and slide the thumb; the further from the centre, the faster, in any direction. */
- .walking #directionPad{grid-area:pad;display:block}
- #stick{position:relative;width:min(136px,34vw);height:min(136px,34vw);border-radius:50%;background:#ffffffb8;border:4px solid #fff;box-shadow:0 4px #133e6733;touch-action:none}
+ /* A round stick: press and slide the thumb; the further from the centre, the faster, in any direction.
+    The ring rests in the middle at the bottom; a thumb landing anywhere in the strip left of the buttons brings the ring under it. */
+ .walking #bar{--stick:min(136px,34vw);grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"hint hint" "pad act"}
+ .walking #directionPad{grid-area:pad;display:block;padding-top:min(90px,12vh);touch-action:none}
+ #stick{position:relative;width:var(--stick);height:var(--stick);margin-left:calc(50vw - var(--edge-l) - var(--stick)/2);border-radius:50%;background:#ffffffb8;border:4px solid #fff;box-shadow:0 4px #133e6733;touch-action:none;transition:transform .12s}
+ #stick.held{transition:none}
  #stick::before{content:"";position:absolute;inset:22%;border-radius:50%;border:2px dashed #133e6740}
  #stickKnob{position:absolute;left:30%;top:30%;width:40%;height:40%;border-radius:50%;background:#ffdf66;box-shadow:0 3px #c99a1d;pointer-events:none;transition:transform .12s}
  #stick.held #stickKnob{transition:none;background:#ffc93d}
  .walking #walkPad{grid-area:act;justify-self:end}
+}
+/* Phones held sideways: the stick rests at the bottom left for the left thumb, the buttons at the right for the right thumb. */
+@media(any-pointer:coarse) and (orientation:landscape){
+ .walking #directionPad{max-width:calc(50vw - var(--edge-l))}
+ #stick{margin-left:0}
 }
 /* On a narrow screen the buttons stack, so they stay clear of the stick in the middle. */
 @media(any-pointer:coarse) and (max-width:720px){

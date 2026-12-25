@@ -283,11 +283,13 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
   let strideTime=0
   const glide=new T.Vector3()
   // The touch stick: where the thumb is inside the ring, from -1 to 1 on each axis (y down the screen is z toward the camera).
-  const stickPad=document.querySelector('#stick'),stickKnob=document.querySelector('#stickKnob')
+  // The ring rests in one place, but a thumb that lands anywhere in the area around it brings the ring under the thumb.
+  const stickArea=document.querySelector('#directionPad'),stickPad=document.querySelector('#stick'),stickKnob=document.querySelector('#stickKnob')
   let stick=null
   function stickOff(){
     stick=null
     stickPad.classList.remove('held')
+    stickPad.style.transform=''
     stickKnob.style.transform=''
   }
   function stopMotion(){
@@ -418,18 +420,24 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
     stick.x=dx*scale
     stick.z=dz*scale
   }
-  stickPad.onpointerdown=e=>{
-    if(!active||hunt.paused)return
+  const clamp=(v,lo,hi)=>lo>hi?(lo+hi)/2:Math.min(hi,Math.max(lo,v))
+  stickArea.onpointerdown=e=>{
+    if(!active||hunt.paused||stick)return
     e.preventDefault()
-    stickPad.setPointerCapture?.(e.pointerId)
-    const r=stickPad.getBoundingClientRect()
-    stick={id:e.pointerId,cx:r.left+r.width/2,cy:r.top+r.height/2,r:r.width/2,x:0,z:0}
+    stickArea.setPointerCapture?.(e.pointerId)
+    stickPad.style.transform=''
+    const ring=stickPad.getBoundingClientRect(),area=stickArea.getBoundingClientRect()
+    const r=ring.width/2,restX=ring.left+r,restY=ring.top+r
+    // The ring stays whole inside the area, so a thumb near the edge starts a little off the middle.
+    const cx=clamp(e.clientX,area.left+r,area.left+area.width-r),cy=clamp(e.clientY,area.top+r,area.top+area.height-r)
+    stickPad.style.transform=`translate(${cx-restX}px,${cy-restY}px)`
+    stick={id:e.pointerId,cx,cy,r,x:0,z:0}
     stickPad.classList.add('held')
     destination=null
     moveStick(e)
   }
-  stickPad.onpointermove=e=>{if(stick&&e.pointerId===stick.id)moveStick(e)}
-  stickPad.onpointerup=stickPad.onpointercancel=stickPad.onlostpointercapture=e=>{if(stick&&e.pointerId===stick.id)stickOff()}
+  stickArea.onpointermove=e=>{if(stick&&e.pointerId===stick.id)moveStick(e)}
+  stickArea.onpointerup=stickArea.onpointercancel=stickArea.onlostpointercapture=e=>{if(stick&&e.pointerId===stick.id)stickOff()}
   const held=(a,b)=>Number(keys.has(a)||keys.has(b))
   const step=new T.Vector3(),previousPup=new T.Vector3(),heading=new T.Vector3()
   const cameraTarget=new T.Vector3(),cameraArm=new T.Vector3()
