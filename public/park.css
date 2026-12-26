@@ -205,3 +205,15 @@ body:not(.walking):not(.food) #bar:not(:has(#prompt button:not([hidden]))){displ
 
 #closeCloset kbd,#closeBook kbd{vertical-align:middle}
 #top button:focus-visible,#menu a:focus-visible,#menu button:focus-visible,#bar button:focus-visible{outline:3px solid #125983;outline-offset:2px}
+
+/* The race's keys can be tapped. The footer lets taps through to the park, so the keys take them back. */
+#keyboard b{pointer-events:auto;cursor:pointer;touch-action:none}
+footer:has(#prompt button:not([hidden])) #keyboard b{pointer-events:none}
+/* On a phone the whole Mac keyboard is too small for a finger: keep only the letters, and make them big. */
+@media(any-pointer:coarse) and (max-width:720px),(any-pointer:coarse) and (max-height:500px){
+ #keyboard{width:min(98vw,640px);padding:0 0 max(8px,env(safe-area-inset-bottom))}
+ #keyboard article{height:clamp(44px,8vh,60px);justify-content:center}
+ #keyboard article:not(:has(.letter)),#keyboard b:not(.letter){display:none}
+ #keyboard .letter{max-width:10%;font-size:clamp(18px,5.4cqw,26px);border-width:2px;border-radius:9px}
+ #keyboard .letter small{display:none}
+}

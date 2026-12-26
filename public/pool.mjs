@@ -206,7 +206,7 @@ let state='ready',elapsed=0,distance=0,boost=0
 const footer=document.querySelector('footer')
 const result=document.querySelector('output')
 const markers=document.querySelectorAll('i')
-const {highlight,press}=keyboard(document.querySelector('#keyboard'))
+const {highlight,press}=keyboard(document.querySelector('#keyboard'),typeLetter)
 const modes=[...document.querySelectorAll('#modes a')]
 const stageNames=['pool','food','walk','sea']
 let park=null,walking=true
@@ -330,7 +330,11 @@ addEventListener('keydown',event=>{
   const letter=physical?(physical[1]??physical[2]):event.key.toUpperCase()
   if(!/^[A-Z0-9]$/.test(letter))return
   event.preventDefault()
-  if(event.repeat) return
+  if(!event.repeat) typeLetter(letter)
+})
+// One letter of the race, from the real keyboard or a tap on the one on the screen.
+function typeLetter(letter){
+  if(walking||park||state==='finished'||state==='busy') return
   if(!press(letter)){player.oops();return}
   if(state==='ready') last=performance.now()
   hits++
@@ -341,7 +345,7 @@ addEventListener('keydown',event=>{
   nextKey=choices[Math.floor(Math.random()*choices.length)]
   state='swimming'
   highlight(nextKey)
-})
+}
 function resize(){
   camera.aspect=innerWidth/innerHeight
   camera.updateProjectionMatrix()

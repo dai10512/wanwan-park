@@ -30,7 +30,7 @@ function el(){
    contains(name){return classes.has(name)},
    toggle(name,on=!classes.has(name)){if(on)classes.add(name);else classes.delete(name)}
  }
- const obj={showModal(){this.open=true},close(){this.open=false},click(){this.onclick?.()},replaceWith:noop,addEventListener:noop,dataset:{},children:[],replaceChildren(){this.children=[]},offsetHeight:240,classList,style:{},append(a){this.children.push(a)},setAttribute:noop,removeAttribute:noop,before:noop,prepend:noop,getContext:()=>new Proxy({},{get:()=>noop})}
+ const obj={showModal(){this.open=true},close(){this.open=false},click(){this.onclick?.()},replaceWith:noop,addEventListener(name,f){(this.listeners??={})[name]=f},dataset:{},children:[],replaceChildren(){this.children=[]},offsetHeight:240,classList,style:{},append(a){this.children.push(a)},setAttribute:noop,removeAttribute:noop,before:noop,prepend:noop,getContext:()=>new Proxy({},{get:()=>noop})}
  return obj
 }
 const select=q=>cache[q]??=el()
@@ -186,6 +186,21 @@ assert(!m.walking,'3 does not leave the pool')
 select('#back').onclick();run(10)
 assert(m.walking,'もどる goes back to the walk')
 console.log('keyboard only OK')
+
+// On a phone there is no keyboard: the race is played by tapping the keys on the screen.
+const screenKey=letter=>select('#keyboard').children.flatMap(row=>row.children).find(k=>k.textContent===letter)
+const touchKey=letter=>screenKey(letter).listeners.pointerdown({button:0,preventDefault:noop})
+touchKey('K')
+assert.equal(m.state,'ready','keys do nothing on the walk')
+modes[0].onclick({preventDefault:noop});run(400)
+touchKey('Q')
+assert(screenKey('Q').classList.contains('miss'))
+assert.equal(m.state,'ready','a wrong tap does not start the race')
+for(let i=0;i<10;i++){const wanted=m.nextKey;touchKey(wanted);assert.equal(m.state,'swimming');assert.notEqual(m.nextKey,wanted);run(20)}
+run(1200)
+assert.equal(m.state,'finished','taps alone finish the race')
+key('Escape');run(10)
+console.log('tap keyboard OK')
 
 // R starts the RC car: the owner stays put, the car drives off and the dog runs after it.
 const rc=select('#rc'),before=m.stroll.spots

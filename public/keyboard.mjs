@@ -6,7 +6,8 @@ const rows=[
   [['shift',2],'Zつ Xさ Cそ Vひ Bこ Nみ Mも ,ね .る /め _ろ',['shift',1.5]],
   [['caps',1],['⌥',1],['⌘',1.25],['英数',1.25],['',3.5],['かな',1.25],['⌘',1.25],['fn',1],['←',1],['↑ ↓',1],['→',1]]
 ]
-export function keyboard(board){
+// A phone has no keys to press, so tapping a key on the screen types it: `type` gets the letter.
+export function keyboard(board,type=()=>{}){
   const keys=new Map()
   for(const row of rows){
     const line=document.createElement('article')
@@ -29,7 +30,13 @@ export function keyboard(board){
           const kana=document.createElement('small')
           kana.textContent=label[1]
           key.append(kana)
-          if(/^[A-Z0-9]/.test(label))keys.set(label[0],key)
+          if(/^[A-Z0-9]/.test(label)){
+            keys.set(label[0],key)
+            key.addEventListener('pointerdown',event=>{
+              event.preventDefault()
+              if(!event.button)type(label[0])
+            })
+          }
           if(/^[A-Z]/.test(label))key.className='letter'
         }
         line.append(key)
