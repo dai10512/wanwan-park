@@ -3,7 +3,7 @@ import {contact,parkLife} from './park-life.mjs'
 import {treasure} from './treasure.mjs'
 import {navigation,gates,shore,onShore,beachGate} from './paths.mjs'
 import {beach} from './beach.mjs'
-import {crew,tongs,sack} from './crew.mjs'
+import {crew,cheer,tongs,sack} from './crew.mjs'
 import {printer,toyModel,toyById} from './printer.mjs'
 import {toybox,gather,using} from './toys.mjs'
 import {landmarks} from './landmarks.mjs'
@@ -141,7 +141,30 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
   const nav=navigation(obstacles)
   // The students' beach clean, and the tongs and bag the child holds while joining in.
   const students=crew({world,box,oval,mesh,shade,nav,obstacles,say:text=>hunt.say(text),reward,collect:id=>hunt.collect(id),gather,calm:()=>reducedMotion.matches})
-  const crewBoard=document.querySelector('#crew')
+  const crewBoard=document.querySelector('#crew'),countdown=document.querySelector('#countdown')
+  const talk=document.querySelector('#talk'),talkText=document.querySelector('#talkText')
+  // While A explains, a swipe turns the child and a tap goes on.
+  let swipe=null
+  talk.onpointerdown=e=>swipe={x:e.clientX,moved:false}
+  talk.onpointermove=e=>{
+    if(!swipe||!swipe.moved&&Math.abs(e.clientX-swipe.x)<7)return
+    swipe.moved=true
+    turnChild((e.clientX-swipe.x)*.007)
+    swipe.x=e.clientX
+  }
+  talk.onpointercancel=talk.onpointerleave=()=>swipe=null
+  talk.onclick=()=>{
+    const moved=swipe?.moved
+    swipe=null
+    talk.blur?.()
+    if(!moved)students.next()
+  }
+  // In the ring the child only turns (positive is to the right). Until then the child looks at whoever is talking, or at the phone.
+  let fixed=false,turned=false
+  function turnChild(by){
+    turned=true
+    person.rotation.y-=by
+  }
   const tools=[tongs(limbs[0].arm,{box}),sack(limbs[1].arm,{oval},.17)]
   const mess=cleanup({world,oval,nav,say:hunt.say,reward})
   // What the child throws: the ball, or a toy printed at the beach.
@@ -172,6 +195,8 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
   // How far the dog stays from the child, so the two do not overlap: while walking, and while standing.
   const FOLLOW=2.9,HEEL=2.6
   let rc=null,rcBlend=0
+  // How high the child's eyes are.
+  const EYES=1.75
   const cameraFocus=new T.Vector3()
   function followTo(point){
     trail.splice(0,trail.length,...nav.route(pup,point))
@@ -180,7 +205,7 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
   function setRc(on){
     if(on===!!rc)return
     if(on){
-      if(!active||hunt.paused||destination)return
+      if(!active||hunt.paused||destination||students.held)return
       hunt.cancel()
       clearBall()
       stopMotion()
@@ -213,7 +238,7 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
   aim.rotation.x=-Math.PI/2
   aim.visible=false
   function throwBall(point){
-    if(toss||!active||destination||rc)return
+    if(toss||!active||destination||rc||students.held)return
     const end=point??nav.throwTo(pos,yaw)
     if(end.distanceTo(pos)<1)return
     hunt.cancel()
@@ -269,7 +294,7 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
   }
   let pet=0,guidePath=[]
   hunt.bind(pos,point=>{
-    if(toss||!active||rc)return false
+    if(toss||!active||rc||students.held)return false
     const path=nav.route(pup,point)
     if(!path.length)return false
     guidePath=nav.route(pos,point)
@@ -307,6 +332,10 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
   const moves=['KeyR','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyA','KeyD','KeyW','KeyS','KeyQ','KeyE']
   function down(code){
     if(!active||hunt.paused)return
+    if(students.held){
+      if(directions.has(code))keys.add(code)
+      return
+    }
     if(code==='KeyR'){setRc(!rc);return}
     destination=null
     keys.add(code)
@@ -379,8 +408,11 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
     if(!drag.moved&&Math.hypot(dx,dy)<7)return
     drag.moved=true
     aim.visible=false
-    yaw-=dx*.007
-    pitch=T.MathUtils.clamp(pitch+dy*.005,.14,1.08)
+    if(fixed)turnChild(dx*.007)
+    else{
+      yaw-=dx*.007
+      pitch=T.MathUtils.clamp(pitch+dy*.005,.14,1.08)
+    }
     drag.x=e.clientX
     drag.y=e.clientY
   }
@@ -449,6 +481,14 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
   const entrances=Object.entries(gates)
   function draw(t,delta){
     const dt=Math.min(.06,delta)
+    const stay=students.held&&!destination&&!rc
+    if(stay!==fixed){
+      // Stop at the ring's edge; afterwards the camera comes back behind the child, whichever way the child looks.
+      stopMotion()
+      if(fixed&&!destination)yaw=person.rotation.y-Math.PI
+      fixed=stay
+      turned=false
+    }
     yaw+=(held('KeyQ')-held('KeyE'))*dt*2
     const inputX=held('ArrowRight','KeyD')-held('ArrowLeft','KeyA')
     const inputZ=held('ArrowDown','KeyS')-held('ArrowUp','KeyW')
@@ -469,6 +509,13 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
       }
     }
     let speed=4.6*glide.length()
+    if(fixed){
+      const side=inputX||(stick?.x??0)
+      if(side)turnChild(side*dt*2)
+      glide.set(0,0,0)
+      step.set(0,0,0)
+      pos.lerp(students.spot,1-Math.exp(-dt*6))
+    }
     if(rc){
       // The car turns toward the pressed direction (relative to the camera) and drives that way.
       const want=step.lengthSq()>0
@@ -501,7 +548,7 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
       const face=Math.atan2(car.position.x-pos.x,car.position.z-pos.z)-person.rotation.y
       person.rotation.y+=Math.atan2(Math.sin(face),Math.cos(face))*Math.min(1,dt*6)
     }
-    if(!walking&&!rc&&students.lens){
+    if(!walking&&!rc&&!turned&&students.lens){
       const face=Math.atan2(students.lens.x-pos.x,students.lens.z-pos.z)-person.rotation.y
       person.rotation.y+=Math.atan2(Math.sin(face),Math.cos(face))*Math.min(1,dt*6)
     }
@@ -527,10 +574,19 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
     }
     seaside.update(t,delta,pos,active&&!rc&&!destination,students.reach)
     students.update(t,delta,pos,active&&!rc&&!destination)
-    for(const tool of tools)tool.visible=students.geared
+    for(const tool of tools)tool.visible=students.geared&&!students.lined
     if(crewBoard.textContent!==students.board){
       crewBoard.textContent=students.board
       crewBoard.hidden=!students.board
+    }
+    if(countdown.textContent!==students.countdown){
+      countdown.textContent=students.countdown
+      countdown.hidden=!students.countdown
+    }
+    if(talkText.textContent!==students.talk){
+      talkText.textContent=students.talk
+      talk.hidden=!students.talk
+      document.body.classList.toggle('talking',!!students.talk)
     }
     maker.update(t,delta,pos,active&&!rc&&!destination&&!toss&&!hunt.target)
     scrapLabel.hidden=!onShore(pos.x,pos.z)
@@ -560,6 +616,7 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
       arm.rotation.x=toss&&s===1&&toss.age<.42?-2.4*(1-toss.age/.42):-leg.rotation.x
       if(s===-1&&students.geared)arm.rotation.x-=1.1*students.stretch
     }
+    if(students.posing)cheer(limbs,t,reducedMotion.matches?.3:1)
     still=walking?0:still+dt
     const gap=leader.distanceTo(pup)
     let pathLength=pup.distanceTo(trail[0])
@@ -685,8 +742,33 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
       if(depth>0&&depth<radius&&Math.abs(dx*Math.cos(yaw)-dz*Math.sin(yaw))<2.3)o.g.visible=false
     }
     if(maker.printing&&!walking&&!toss&&!rc)maker.look(camera)
+    const scene=students.scene(camera.aspect)
+    if(scene){
+      camera.position.copy(scene.eye)
+      camera.lookAt(scene.look)
+      for(const o of obstacles)o.g.visible=true
+    }
+    // For the photo the park is seen through the child's own eyes, so the child is not drawn (selfie() puts them back).
+    const eyes=fixed&&!scene
+    if(eyes){
+      const a=person.rotation.y
+      camera.position.set(pos.x,EYES,pos.z)
+      camera.lookAt(pos.x+5*Math.sin(a),EYES-.1,pos.z+5*Math.cos(a))
+      for(const o of obstacles)o.g.visible=true
+    }
+    if(active)person.visible=!eyes&&Math.hypot(view.position.x-pos.x,view.position.y-EYES,view.position.z-pos.z)>1.1
+    document.body.classList.toggle('looking',eyes)
     for(const pad of pads)pad.classList.toggle('held',keys.has(pad.dataset.move))
     return {world,camera,head}
+  }
+  // The picture is taken from the phone, so the child is in it.
+  function selfie(take){
+    students.develop(eye=>{
+      const shown=person.visible
+      person.visible=true
+      take(eye)
+      person.visible=shown
+    })
   }
   function show(visible){
     if(!visible)setRc(false)
@@ -701,10 +783,10 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
       for(const o of obstacles)o.g.visible=true
     }
   }
-  return {world,camera,draw,go,show,hunt,students,toybox:toys,maker,
+  return {world,camera,draw,go,show,selfie,hunt,students,toybox:toys,maker,
     get destination(){return destination},
     // Read-only positions for the tests: the owner, the dog and (while driving) the RC car.
-    get spots(){return {owner:pos.clone(),dog:pup.clone(),car:rc?car.position.clone():null}},
-    get idle(){return active&&!rc&&!maker.printing&&!toss&&!destination&&!drag&&!keys.size&&!students.geared&&still>3&&!hunt.target&&!hunt.paused}
+    get spots(){return {owner:pos.clone(),facing:person.rotation.y,shown:person.visible,dog:pup.clone(),car:rc?car.position.clone():null}},
+    get idle(){return active&&!rc&&!maker.printing&&!toss&&!destination&&!drag&&!keys.size&&!students.geared&&!students.held&&still>3&&!hunt.target&&!hunt.paused}
   }
 }

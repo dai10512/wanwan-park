@@ -344,6 +344,74 @@ console.log('stick OK')
   card.onclick()
   assert(card.hidden,'a tap closes the photo')
   console.log('photo OK')
+  // In the ring the child stays put and only turns; for the photo the park is seen through the child's eyes.
+  const {LONG,LINES}=await import(root+'crew.mjs')
+  const {stroll}=m,where=()=>stroll.spots,sec=n=>{for(let i=0;i<n*20;i++)fake.draw(now+=50)}
+  const walkTo=(axis,goal,up,down)=>{
+    for(let i=0;i<400&&Math.abs(where().owner[axis]-goal)>.15&&!students.held;i++){
+      const code=where().owner[axis]<goal?up:down
+      key(code);fake.draw(now+=50);key(code,'keyup')
+    }
+  }
+  const turns=name=>{
+    const a=where()
+    key('ArrowRight');sec(.5);key('ArrowRight','keyup');run(2)
+    const b=where()
+    assert(a.owner.distanceTo(b.owner)<.3,name+': stays in the ring')
+    assert(b.facing<a.facing-.5,name+': turns to the right')
+    key('ArrowLeft');sec(.5);key('ArrowLeft','keyup')
+    assert(where().facing>b.facing+.5,name+': turns to the left')
+  }
+  modes[0].onclick({preventDefault:noop});sec(10)
+  key('Escape')
+  modes[3].onclick({preventDefault:noop});sec(1)
+  // The camera looks at the sea here: up is +z and right is -x.
+  const toRing=()=>{walkTo('z',students.spot.z,'ArrowUp','ArrowDown');walkTo('x',students.spot.x,'ArrowLeft','ArrowRight');sec(1)}
+  toRing()
+  assert.equal(students.state,'brief')
+  assert.equal(select('#talk').hidden,false)
+  turns('talk')
+  assert(where().shown)
+  const facing=where().facing,talk=select('#talk')
+  talk.onpointerdown({clientX:100});talk.onpointermove({clientX:200});talk.click()
+  assert(where().facing<facing-.5,'a swipe turns the child')
+  assert.equal(students.talk,LINES[0],'a swipe is not a tap')
+  for(const _ of LINES){sec(.7);key('Space')}
+  sec(.2)
+  assert.equal(students.state,'pick')
+  assert(talk.hidden)
+  const from=where().owner
+  key('ArrowUp');sec(.5);key('ArrowUp','keyup')
+  assert(where().owner.distanceTo(from)>.5,'free to walk again')
+  sec(LONG.pick+LONG.sort+1)
+  assert.equal(students.state,'call')
+  // The camera has turned: an up press shows which way is up, then the stick leads straight to the ring.
+  key('ArrowUp');sec(.2);key('ArrowUp','keyup')
+  const up=where().facing-Math.PI
+  sec(1)
+  const box=ring.getBoundingClientRect(),cx=box.left+box.width/2,cy=box.top+box.height/2
+  for(let i=0;i<200&&!students.held;i++){
+    const d=students.spot.clone().sub(where().owner).normalize()
+    const e={pointerId:9,clientX:cx+60*(d.x*Math.cos(up)-d.z*Math.sin(up)),clientY:cy+60*(d.x*Math.sin(up)+d.z*Math.cos(up)),preventDefault:noop}
+    if(i===0)stickPad.onpointerdown({...e,clientX:cx,clientY:cy})
+    stickPad.onpointermove(e)
+    fake.draw(now+=50)
+  }
+  stickPad.onpointerup({pointerId:9})
+  assert(students.held,'back in the ring')
+  sec(.5)
+  assert(!where().shown,'seen through the child\'s eyes')
+  turns('photo')
+  let inPicture=null
+  const real=students.develop
+  students.develop=draw=>real(camera=>{draw(camera);inPicture=true})
+  sec(LONG.call+LONG.photo+1)
+  students.develop=real
+  assert(inPicture,'the picture is taken')
+  assert.equal(students.state,'leave')
+  sec(1)
+  assert(where().shown,'the child is back on the screen')
+  console.log('ring OK')
 }
 run(240)
 assert(m.safeToRefresh(),'apply updates after play has settled')

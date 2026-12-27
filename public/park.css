@@ -22,6 +22,27 @@
 body:not(.walking) #news{top:calc(max(8px,env(safe-area-inset-top)) + 84px)}
 @media(max-width:720px){body:not(.walking) #news{top:calc(max(8px,env(safe-area-inset-top)) + 140px)}}
 
+/* 3, 2, 1 before the selfie. */
+#countdown{width:1.5em;height:1.5em;display:grid;place-items:center;border-radius:50%;background:#ffda47;color:#6a320f;border:5px solid #fff;box-shadow:0 5px #ea8d28;font-size:clamp(44px,10vh,84px);line-height:1}
+#countdown[hidden],body:not(.walking) #countdown{display:none}
+
+/* A student explains the beach clean: the buttons go away, bars close in like a film, and a tap anywhere goes on. */
+#talk{position:fixed;z-index:5;inset:0;width:100%;height:100%;display:flex;align-items:flex-end;justify-content:center;padding:0 12px calc(9vh + env(safe-area-inset-bottom));border:0;border-radius:0;background:linear-gradient(#123a4f 7vh,#0000 7vh calc(100% - 7vh),#123a4f calc(100% - 7vh));box-shadow:none;letter-spacing:0;font-family:"Hiragino Maru Gothic ProN","Yu Gothic",system-ui,sans-serif;animation:scene .4s ease-out}
+#talk[hidden],body:not(.walking) #talk{display:none}
+#talk:active{transform:none;box-shadow:none}
+#talk{touch-action:none}
+#talkTurn{color:#5d7487;font-size:13px}
+#talkTurn::before{content:"←→ で むきを かえる"}
+@media(hover:none){#talkTurn::before{content:"よこに なぞると むきが かわる"}}
+#talk>span{position:relative;display:block;width:min(100%,620px);padding:24px 20px 12px;border:4px solid #1f7a4a;border-radius:24px;background:#fffef6;color:#133e67;text-align:left}
+#talk strong{position:absolute;top:-18px;left:18px;padding:4px 14px;border-radius:16px;background:#1f7a4a;color:#fff;font-size:15px}
+#talk em{display:block;min-height:2.8em;font-style:normal;font-size:clamp(18px,2.6vw,23px);line-height:1.4;word-break:keep-all;overflow-wrap:anywhere}
+#talk small{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:15px;color:#1f7a4a}
+.talking #news,.talking #top,.talking footer{display:none}
+@keyframes scene{from{opacity:0}}
+@media(hover:none){#talk kbd{display:none}}
+@media(prefers-reduced-motion:reduce){#talk{animation:none}}
+
 /* The selfie, like a print. A tap closes it. */
 #photo{position:fixed;z-index:5;inset:0;margin:auto;width:min(88vw,96vh,640px);height:fit-content;padding:12px 12px 10px;border:0;border-radius:8px;background:#fff;color:#1f5130;font-family:"Hiragino Maru Gothic ProN","Yu Gothic",system-ui,sans-serif;font-size:clamp(15px,2.4vw,20px);letter-spacing:0;box-shadow:0 16px 60px #103c6480;rotate:-2deg;animation:print .5s ease-out}
 #photo[hidden],body:not(.walking) #photo{display:none}
@@ -149,6 +170,8 @@ body:not(.walking):not(.food) #bar:not(:has(#prompt button:not([hidden]))){displ
 .walking #bar>*{pointer-events:auto}
 .walking #bar::before{grid-area:hint;justify-self:center;content:"↑↓←→ で あるく　じめんを おすと ボール";padding:3px 10px;background:#ffffffed;border-radius:10px;font-size:12px;white-space:nowrap;pointer-events:none}
 .rc.walking #bar::before{content:"↑↓←→ で ラジコンを うごかす"}
+.looking.walking #bar::before{content:"←→ で むきを かえる"}
+.looking.walking #walkPad,.looking.walking #dial{display:none}
 .guiding.walking #bar::before{content:"↑ を おして ついていこう";background:#fff1be}
 
 .walking #walkPad{grid-area:act;justify-self:end;display:grid;grid-template-columns:repeat(2,min(88px,22vw));gap:8px}

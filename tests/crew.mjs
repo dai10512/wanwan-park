@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {Group,Vector3} from '../public/three.mjs'
 globalThis.document??={createElement:()=>({getContext:()=>new Proxy({},{get:()=>()=>{}})}),querySelector:()=>null}
 const {beach}=await import('../public/beach.mjs')
-const {crew,LONG,REACH}=await import('../public/crew.mjs')
+const {crew,LONG,REACH,LINES,LINE,COUNT}=await import('../public/crew.mjs')
 const {bones,PAY}=await import('../public/wallet.mjs')
 const {shore,navigation}=await import('../public/paths.mjs')
 const part=(p,x,y,z,w=1,h=1,d=1)=>{const o=new Group();o.position.set(x,y,z);o.scale.set(w,h,d);o.material={clone(){return {}}};p.add(o);return o}
@@ -30,7 +30,8 @@ function setup(){
       })
     }
   }
-  return {team,nav,log,pos,run,get closest(){return closest}}
+  const join=()=>{pos.copy(team.spot);run(.1);for(let i=0;i<LINES.length;i++){run(.7);team.next()}run(.1)}
+  return {team,nav,log,pos,run,join,get closest(){return closest}}
 }
 
 // They wait as long as it takes; walking past far from the ring does not start anything.
@@ -44,7 +45,21 @@ function setup(){
   run(1,false)
   assert.equal(team.state,'gather','not while busy with something else')
   run(.1)
-  assert.equal(team.state,'pick')
+  assert.equal(team.state,'brief','first somebody explains')
+  assert.equal(team.talk,LINES[0])
+  assert(team.scene(1.6)&&team.scene(.5)&&team.lens)
+  assert(!team.geared)
+  assert(team.held&&!team.posing,'only turning while listening')
+  team.next()
+  assert.equal(team.talk,LINES[0],'a tap that is still under way skips nothing')
+  run(1);team.next()
+  assert.equal(team.talk,LINES[1])
+  run(LINE*2+.5)
+  assert.equal(team.state,'pick','the lines go on by themselves')
+  assert.equal(team.talk,'')
+  assert(!team.held,'free to walk again')
+  assert.equal(team.scene(1.6),null)
+  assert.match(team.board,/⏰ \d:\d\d/)
   assert(team.geared)
   assert.equal(team.reach,REACH)
   assert.match(log.said.at(-1),/トング/)
@@ -52,9 +67,8 @@ function setup(){
 
 // Together to the end: one bonus, one photo, the tools go back, and it starts over.
 for(let round=0;round<8;round++){
-  const s=setup(),{team,log,pos,run}=s
-  pos.copy(team.spot)
-  run(.1)
+  const s=setup(),{team,log,pos,run,join}=s
+  join()
   const before=bones(),[near]=team.trash
   pos.set(near.x,0,near.z-REACH+.1)
   if(!s.nav.clear(pos.x,pos.z))pos.copy(near)
@@ -80,19 +94,32 @@ for(let round=0;round<8;round++){
   assert.equal(team.state,'call','not while busy with something else')
   run(.1)
   assert.equal(team.state,'photo')
-  assert(team.lens)
+  assert(team.lens&&team.held&&team.posing&&team.lined)
   let shots=0
   team.develop(()=>shots++)
-  assert.equal(shots,0,'not before they are ready')
+  assert.equal(shots,0,'not before the countdown')
+  assert.equal(bones(),paid)
+  assert.equal(team.countdown,'3')
+  run(1.1)
+  assert.equal(team.countdown,'2')
+  if(round===0){
+    pos.z+=1.4;run(.1)
+    assert.equal(team.state,'call','stepping out stops the countdown')
+    pos.copy(team.spot);run(LONG.call+.1)
+    assert.equal(team.countdown,'3')
+    run(1.1)
+  }
+  run(COUNT-1.1)
+  assert.equal(team.countdown,'')
   team.people.forEach((p,i)=>assert(p.distanceTo(pos)<4.2,'lined up with the child: '+i))
   assert.equal(bones()-paid,PAY.crew)
   assert.deepEqual(log.stickers,['crew'])
-  run(LONG.photo-2)
   for(let i=0;i<3;i++)team.develop(camera=>{assert(camera.isPerspectiveCamera);shots++})
   assert.equal(shots,1,'one picture')
-  run(2.5)
+  run(LONG.photo-COUNT+.2)
   assert.equal(team.state,'leave')
   assert(!team.geared,'the tools go back')
+  assert(!team.held&&!team.posing)
   run(LONG.leave)
   assert.equal(team.state,'rest')
   assert.equal(bones()-paid,PAY.crew,'paid once')
@@ -107,9 +134,17 @@ for(let round=0;round<8;round++){
 
 // Leaving halfway gives the tools back; the students finish on their own, and there is no bonus.
 {
-  const {team,log,pos,run}=setup()
+  const {team,pos,run}=setup()
   pos.copy(team.spot)
   run(1)
+  pos.set(0,0,3)
+  run(.1)
+  assert.equal(team.state,'gather','leaving during the talk calls it off')
+  assert.equal(team.talk,'')
+}
+{
+  const {team,log,pos,run,join}=setup()
+  join()
   const start=bones()
   pos.set(0,0,3)
   run(LONG.pick+LONG.sort+LONG.call+1)
@@ -121,9 +156,8 @@ for(let round=0;round<8;round++){
 }
 // Leaving the beach while they wait for the photo: they take it without the child.
 {
-  const {team,log,pos,run}=setup()
-  pos.copy(team.spot)
-  run(.1)
+  const {team,log,pos,run,join}=setup()
+  join()
   pos.set(shore.x+3,0,shore.z-6)
   run(LONG.pick+LONG.sort+10)
   assert.equal(team.state,'call')

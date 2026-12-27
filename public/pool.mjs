@@ -304,6 +304,14 @@ document.querySelector('#back').onclick=()=>{if(!walking)travel('walk')}
 addEventListener('keydown',event=>{
   if(event.ctrlKey||event.metaKey||event.altKey) return
   if(wardrobe.open||stroll.toybox.isOpen)return
+  // A student is explaining the beach clean: Space or Enter goes on, the other keys wait.
+  if(walking&&stroll.students.talk){
+    if(event.code==='Space'||event.code==='Enter'||event.code==='NumpadEnter'){
+      event.preventDefault()
+      if(!event.repeat)stroll.students.next()
+    }
+    return
+  }
   if((event.code==='Space'||event.code==='Enter')&&event.target?.matches?.('button:focus-visible,a:focus-visible'))return
   if(stroll.hunt.paused){
     if(event.code==='KeyZ'||event.code==='Space'||event.code==='Enter'){event.preventDefault();album.close()}
@@ -389,7 +397,7 @@ renderer.setAnimationLoop(now=>{
     for(const rival of pups)rival(0,0,t,dt)
     if(stroll.hunt.paused)return
     const frame=stroll.draw(t,dt)
-    stroll.students.develop(eye=>selfie.take(world,eye))
+    stroll.selfie(eye=>selfie.take(world,eye))
     renderStage(frame.camera,frame.head,dt)
     return
   }
