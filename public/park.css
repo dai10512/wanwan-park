@@ -1,4 +1,4 @@
-#album,#notice,#walkPad,#top,#menu,header,footer{font-family:"Hiragino Maru Gothic ProN","Yu Gothic",system-ui,sans-serif}
+#album,#notice,#crew,#walkPad,#top,#menu,header,footer{font-family:"Hiragino Maru Gothic ProN","Yu Gothic",system-ui,sans-serif}
 #closeBook{border:3px solid #fff;border-radius:24px;font-size:15px;letter-spacing:.02em;line-height:1.1;height:44px;width:auto;padding:0 16px;box-shadow:0 4px #1547663b}
 #album{width:min(92vw,560px);color:#174467;border:5px solid white;padding:22px;background:#fffbeb;border-radius:28px;text-align:center;box-shadow:0 20px 90px #103c6455}
 #album::backdrop{background:#10395787;backdrop-filter:blur(4px)}
@@ -9,6 +9,9 @@
 #stickers strong{font-size:34px;color:#b2aa98}
 #stickers .owned{color:#155342;background:#e1f6dc;border:2px solid #acd797}
 #notice{position:fixed;z-index:4;top:22%;left:50%;transform:translateX(-50%);padding:10px 18px;white-space:nowrap;background:#fffbed;color:#72420d;border-radius:24px;border:3px solid #ffce48;pointer-events:none;font-size:clamp(13px,2vw,18px);font-style:normal;box-shadow:0 4px #17395c30}
+/* The beach clean's shared count, above the notices. */
+#crew{position:fixed;z-index:3;top:calc(max(8px,env(safe-area-inset-top)) + 54px);left:50%;transform:translateX(-50%);padding:6px 16px;white-space:nowrap;border-radius:20px;background:#1f7a4a;color:#fff;font-size:clamp(14px,2.2vw,18px);pointer-events:none;box-shadow:0 3px #1c5a3a33}
+#crew[hidden],body:not(.walking) #crew{display:none}
 @media(max-width:740px){
  #notice{top:25%}
  #stickers{grid-template-columns:repeat(2,1fr)}

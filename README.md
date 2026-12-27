@@ -22,6 +22,7 @@
 | ごはん | おやつをあげる（ほねがもらえるのは 1 日 3 回まで） |
 | おさんぽ | 公園を歩く。ボール投げ（地面をクリック・タップ）、うんちの片づけ、たからさがし、ラジコン（犬が追いかける） |
 | うみ | 公園のすぐ裏の砂浜。柵の切れ目から小道を歩いて行ける（メニューの「うみ」でひと飛びもできる）。波打ちぎわのゴミ（ボトル・カン・ふくろ）を拾うとほねがもらえ、ぜんぶ拾うとおまけ。しばらくすると波がまた運んでくる。海の家のカフェに寄ると、ひとやすみ |
+| みんなで ビーチクリーン | カフェの海側の みどりの輪に入ると、トングとふくろを持って大学生5人とゴミ拾い（約2分）。拾って、分別して、写真をとって解散。さいごまでいっしょならほねとシールがもらえる。ひとりのゴミ拾いはいつでもできる |
 | 3D プリンター | うみで拾ったゴミが材料（♻️）になり、公園と砂浜のあいだの「おもちゃこうぼう」（ただで入れるお店）の中にある 3D プリンターで犬のおもちゃ（フリスビー・ドーナツ・おさかな・アヒル・ロケット・きょうりゅう）を作れる。1 層ずつできていくところを眺め、できたおもちゃはボールの代わりに投げられる |
 | おもちゃばこ | 投げるおもちゃを選ぶ（メニューの「おもちゃ」、キーボードでは O） |
 | ずかん | たからものや「できた」を集めるシール帳。結果は localStorage に保存 |
@@ -58,6 +59,7 @@ node tests/park.mjs --slow
 node tests/wardrobe.mjs
 node tests/cleanup.mjs
 node tests/beach.mjs
+node tests/crew.mjs
 node tests/printer.mjs
 node tests/menu.mjs
 python3 -m unittest tests/deploy.py
@@ -71,7 +73,7 @@ python3 -m unittest tests/deploy.py
 | `public/pool.mjs` | 入口。プール・ごはん、全体の制御 |
 | `public/walk.mjs` | おさんぽ（ボール投げ、ラジコン、たからさがしなど） |
 | `public/rc-car.mjs` | ラジコンカーの 3D モデル（生成物） |
-| `public/fetch.mjs`, `race.mjs`, `garden.mjs`, `cleanup.mjs`, `beach.mjs` | 各あそびのロジック |
+| `public/fetch.mjs`, `race.mjs`, `garden.mjs`, `cleanup.mjs`, `beach.mjs`, `crew.mjs` | 各あそびのロジック |
 | `public/toys.mjs`, `printer.mjs` | おもちゃと材料（localStorage）・選ぶ画面、おもちゃこうぼう（お店の建物）と 3D プリンター |
 | `public/treasure.mjs` | ずかん（localStorage） |
 | `public/wardrobe.mjs`, `wallet.mjs`, `rewards.mjs` | きせかえ、ほね（通貨）、ごほうびの演出 |

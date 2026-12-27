@@ -3,6 +3,7 @@ import {contact,parkLife} from './park-life.mjs'
 import {treasure} from './treasure.mjs'
 import {navigation,gates,shore,onShore,beachGate} from './paths.mjs'
 import {beach} from './beach.mjs'
+import {crew,tongs,sack} from './crew.mjs'
 import {printer,toyModel,toyById} from './printer.mjs'
 import {toybox,gather,using} from './toys.mjs'
 import {landmarks} from './landmarks.mjs'
@@ -131,13 +132,17 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
   const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)')
   const signs=landmarks(world,box,oval,mesh)
   obstacles.push({x:7.6,z:-2,r:1.8,g:world},{x:12,z:-1,r:1.15,g:world})
-  const seaside=beach({world,box,oval,mesh,shade,obstacles,say:text=>hunt.say(text),reward,collect:id=>hunt.collect(id),gather})
+  const seaside=beach({world,box,oval,mesh,shade,obstacles,say:text=>hunt.say(text),reward,collect:id=>hunt.collect(id),gather:n=>{gather(n);students.picked()}})
   const scrapLabel=document.querySelector('#scrap')
   const maker=printer({world,box,oval,mesh,shade,obstacles,say:text=>hunt.say(text),reward,collect:id=>hunt.collect(id),
     open:()=>toys.open(),
     done(){pet=.85;love=1.2;reward.bark()}})
   const toys=toybox({atPrinter:()=>maker.near(pos),onOpen:()=>release(),onMake:toy=>maker.start(toy)})
   const nav=navigation(obstacles)
+  // The students' beach clean, and the tongs and bag the child holds while joining in.
+  const students=crew({world,box,oval,mesh,shade,nav,obstacles,say:text=>hunt.say(text),reward,collect:id=>hunt.collect(id),gather,calm:()=>reducedMotion.matches})
+  const crewBoard=document.querySelector('#crew')
+  const tools=[tongs(limbs[0].arm,{box}),sack(limbs[1].arm,{oval},.17)]
   const mess=cleanup({world,oval,nav,say:hunt.say,reward})
   // What the child throws: the ball, or a toy printed at the beach.
   const ball=group(world),models=new Map()
@@ -516,7 +521,13 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
       pet=.85
       if(!hunt.target)clearBall()
     }
-    seaside.update(t,delta,pos,active&&!rc&&!destination)
+    seaside.update(t,delta,pos,active&&!rc&&!destination,students.reach)
+    students.update(t,delta,pos,active&&!rc&&!destination)
+    for(const tool of tools)tool.visible=students.geared
+    if(crewBoard.textContent!==students.board){
+      crewBoard.textContent=students.board
+      crewBoard.hidden=!students.board
+    }
     maker.update(t,delta,pos,active&&!rc&&!destination&&!toss&&!hunt.target)
     scrapLabel.hidden=!onShore(pos.x,pos.z)
     if(hunt.target&&pup.distanceTo(pos)>5.2){
@@ -543,6 +554,7 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
     for(const {s,leg,arm} of limbs){
       leg.rotation.x=walking?s*.63*Math.sin(stride):0
       arm.rotation.x=toss&&s===1&&toss.age<.42?-2.4*(1-toss.age/.42):-leg.rotation.x
+      if(s===-1&&students.geared)arm.rotation.x-=1.1*students.stretch
     }
     still=walking?0:still+dt
     const gap=leader.distanceTo(pup)
@@ -685,10 +697,10 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
       for(const o of obstacles)o.g.visible=true
     }
   }
-  return {world,camera,draw,go,show,hunt,toybox:toys,maker,
+  return {world,camera,draw,go,show,hunt,students,toybox:toys,maker,
     get destination(){return destination},
     // Read-only positions for the tests: the owner, the dog and (while driving) the RC car.
     get spots(){return {owner:pos.clone(),dog:pup.clone(),car:rc?car.position.clone():null}},
-    get idle(){return active&&!rc&&!maker.printing&&!toss&&!destination&&!drag&&!keys.size&&still>3&&!hunt.target&&!hunt.paused}
+    get idle(){return active&&!rc&&!maker.printing&&!toss&&!destination&&!drag&&!keys.size&&!students.geared&&still>3&&!hunt.target&&!hunt.paused}
   }
 }

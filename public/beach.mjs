@@ -7,6 +7,27 @@ const BATCH=5,REFILL=20
 // Where the trash washes up (local x, z): along the wet sand, clear of the parasol and the cafe.
 export const strand=[[-13,3.6],[-9.5,2.2],[-5.5,3.8],[-2,1.6],[1.5,3.4],[4.5,2.4],[9,3.7],[12.5,1.8],[14.5,3.2],[-11.5,.6],[3,.4],[10.5,.2]]
 
+// Trash: a bottle, a can and a plastic bag. The students' pieces (crew.mjs) look the same.
+export function litter(parent,kind,{oval,mesh}){
+  const p=new T.Group()
+  parent.add(p)
+  if(kind===0){
+    const b=mesh(p,new T.CylinderGeometry(.1,.1,.42,8),0x7fd1c4,0,.1,0)
+    b.rotation.z=Math.PI/2
+    const cap=mesh(p,new T.CylinderGeometry(.05,.06,.12,8),0x2563eb,.27,.1,0)
+    cap.rotation.z=Math.PI/2
+  }else if(kind===1){
+    const can=mesh(p,new T.CylinderGeometry(.1,.1,.26,10),0xe23b3b,0,.1,0)
+    can.rotation.x=Math.PI/2
+    const top=mesh(p,new T.CylinderGeometry(.1,.1,.02,10),0xd1d5db,0,.1,.14)
+    top.rotation.x=Math.PI/2
+  }else{
+    oval(p,0xfffaf0,0,.08,0,.32,.09,.26)
+    oval(p,0xe5e7eb,.12,.13,.06,.15,.07,.12)
+  }
+  return p
+}
+
 export function beach({world,box,oval,mesh,shade,obstacles,say,reward,collect,gather=()=>{}}){
   const g=new T.Group()
   g.position.set(shore.x,0,shore.z)
@@ -121,24 +142,8 @@ export function beach({world,box,oval,mesh,shade,obstacles,say,reward,collect,ga
   const hoop=mesh(world,new T.RingGeometry(.55,.7,32),0xffd537,counterSpot.x,.06,counterSpot.z)
   hoop.rotation.x=-Math.PI/2
 
-  // Trash: a bottle, a can and a plastic bag, shuffled along the water's edge.
   function piece(kind){
-    const p=new T.Group()
-    g.add(p)
-    if(kind===0){
-      const b=mesh(p,new T.CylinderGeometry(.1,.1,.42,8),0x7fd1c4,0,.1,0)
-      b.rotation.z=Math.PI/2
-      const cap=mesh(p,new T.CylinderGeometry(.05,.06,.12,8),0x2563eb,.27,.1,0)
-      cap.rotation.z=Math.PI/2
-    }else if(kind===1){
-      const can=mesh(p,new T.CylinderGeometry(.1,.1,.26,10),0xe23b3b,0,.1,0)
-      can.rotation.x=Math.PI/2
-      const top=mesh(p,new T.CylinderGeometry(.1,.1,.02,10),0xd1d5db,0,.1,.14)
-      top.rotation.x=Math.PI/2
-    }else{
-      oval(p,white,0,.08,0,.32,.09,.26)
-      oval(p,0xe5e7eb,.12,.13,.06,.15,.07,.12)
-    }
+    const p=litter(g,kind,{oval,mesh})
     p.visible=false
     return {p,age:0}
   }
@@ -155,7 +160,8 @@ export function beach({world,box,oval,mesh,shade,obstacles,say,reward,collect,ga
     left=BATCH
   }
   wash()
-  function update(t,dt,pos,canPick){
+  // reach: how near trash must be to pick it up; longer with the tongs of the beach clean (crew.mjs).
+  function update(t,dt,pos,canPick,reach=.95){
     // The welcome comes near the water; walking back into the park lets it come again.
     if(!onShore(pos.x,pos.z)&&pos.z<shore.z+shore.back-1)welcomed=false
     if(!welcomed&&onShore(pos.x,pos.z)&&pos.z>shore.z-14){
@@ -170,7 +176,7 @@ export function beach({world,box,oval,mesh,shade,obstacles,say,reward,collect,ga
       item.age+=dt
       item.p.scale.setScalar(Math.min(1,.2+item.age*2))
       item.p.position.y=.02*Math.sin(t*2+item.p.position.x)
-      if(canPick&&Math.hypot(pos.x-shore.x-item.p.position.x,pos.z-shore.z-item.p.position.z)<.95){
+      if(canPick&&Math.hypot(pos.x-shore.x-item.p.position.x,pos.z-shore.z-item.p.position.z)<reach){
         item.p.visible=false
         left--
         earn(PAY.trash)
