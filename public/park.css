@@ -8,12 +8,29 @@
 #stickers li{word-break:keep-all;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:#f0ebdc;border-radius:18px;border:2px dashed #c7bfa9;min-height:108px;padding:6px;font-size:13px;color:#675f50}
 #stickers strong{font-size:34px;color:#b2aa98}
 #stickers .owned{color:#155342;background:#e1f6dc;border:2px solid #acd797}
-#notice{position:fixed;z-index:4;top:22%;left:50%;transform:translateX(-50%);padding:10px 18px;white-space:nowrap;background:#fffbed;color:#72420d;border-radius:24px;border:3px solid #ffce48;pointer-events:none;font-size:clamp(13px,2vw,18px);font-style:normal;box-shadow:0 4px #17395c30}
-/* The beach clean's shared count, above the notices. */
-#crew{position:fixed;z-index:3;top:calc(max(8px,env(safe-area-inset-top)) + 54px);left:50%;transform:translateX(-50%);padding:6px 16px;white-space:nowrap;border-radius:20px;background:#1f7a4a;color:#fff;font-size:clamp(14px,2.2vw,18px);pointer-events:none;box-shadow:0 3px #1c5a3a33}
-#crew[hidden],body:not(.walking) #crew{display:none}
+/* Everything the park says sits in one place at the top, clear of the child and the dog in the middle:
+   first the beach clean's shared count, then the message of the moment. */
+#news{position:fixed;z-index:4;top:calc(max(8px,env(safe-area-inset-top)) + 54px);left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;width:max-content;max-width:calc(100vw - 20px);pointer-events:none}
+#notice,#crew{padding:8px 16px;border-radius:22px;font-size:clamp(14px,2vw,18px);line-height:1.3;text-align:center;word-break:keep-all;text-wrap:balance}
+#notice{background:#fffbed;color:#72420d;border:3px solid #ffce48;font-style:normal;box-shadow:0 4px #17395c30}
+#crew{background:#1f7a4a;color:#fff;box-shadow:0 3px #1c5a3a33}
+#notice[hidden],#crew[hidden],body:not(.walking) #crew{display:none}
+/* Wide screens: between the menu button and the bones. With the round button, the top row is empty. */
+@media(min-width:900px){.walking #news{top:max(8px,env(safe-area-inset-top));max-width:calc(100vw - 480px)}}
+.dialed #news{top:max(8px,env(safe-area-inset-top))}
+/* The race and the food corner have their own panel at the top. */
+body:not(.walking) #news{top:calc(max(8px,env(safe-area-inset-top)) + 84px)}
+@media(max-width:720px){body:not(.walking) #news{top:calc(max(8px,env(safe-area-inset-top)) + 140px)}}
+
+/* The selfie, like a print. A tap closes it. */
+#photo{position:fixed;z-index:5;inset:0;margin:auto;width:min(88vw,96vh,640px);height:fit-content;padding:12px 12px 10px;border:0;border-radius:8px;background:#fff;color:#1f5130;font-family:"Hiragino Maru Gothic ProN","Yu Gothic",system-ui,sans-serif;font-size:clamp(15px,2.4vw,20px);letter-spacing:0;box-shadow:0 16px 60px #103c6480;rotate:-2deg;animation:print .5s ease-out}
+#photo[hidden],body:not(.walking) #photo{display:none}
+#photo canvas{position:static;width:100%;height:auto;aspect-ratio:3/2;margin-bottom:8px}
+#photo:active{transform:none}
+#photo small{font-size:.8em;color:#5d7487}
+@keyframes print{from{opacity:0;scale:.8}}
+@media(prefers-reduced-motion:reduce){#photo{animation:none;rotate:none}}
 @media(max-width:740px){
- #notice{top:25%}
  #stickers{grid-template-columns:repeat(2,1fr)}
  #stickers li{min-height:80px}
 }

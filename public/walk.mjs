@@ -501,6 +501,10 @@ export function walk({box,oval,mesh,makeDog,canvas,reward,arrive,view}){
       const face=Math.atan2(car.position.x-pos.x,car.position.z-pos.z)-person.rotation.y
       person.rotation.y+=Math.atan2(Math.sin(face),Math.cos(face))*Math.min(1,dt*6)
     }
+    if(!walking&&!rc&&students.lens){
+      const face=Math.atan2(students.lens.x-pos.x,students.lens.z-pos.z)-person.rotation.y
+      person.rotation.y+=Math.atan2(Math.sin(face),Math.cos(face))*Math.min(1,dt*6)
+    }
     const leader=rc?car.position:pos
     const carMoving=!!rc&&Math.abs(rc.speed)>.3
     const tx=pos.x+step.x*dt*speed,tz=pos.z+step.z*dt*speed

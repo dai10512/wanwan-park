@@ -6,12 +6,13 @@ import {shore,onShore} from './paths.mjs'
 import {litter} from './beach.mjs'
 import * as T from './three.mjs'
 
-// Seconds for each part. しゅうごう waits until the child takes the tools.
-export const LONG={pick:90,sort:15,photo:5,leave:10,rest:60}
+// Seconds for each part. しゅうごう waits until the child takes the tools. call is the shortest time to line up
+// for the photo: with a child who joined in, they wait until the child is back in the ring.
+export const LONG={pick:90,sort:15,call:3,photo:5,leave:10,rest:60}
 export const REACH=1.6
 const GAP=.9,PIECES=3
 // All places are on the beach's own axes (x along the water, z toward the sea).
-const ring=[-8,.9],station=[-8,-.6],lens=[-8,1.4]
+const ring=[-8,.9],station=[-8,-.6],lens=[-7.05,3.95]
 // Each person: where they wait, where they go home, and who carries what. A bag carrier follows a partner with tongs.
 const PEOPLE=[
   {name:'A',home:[-10.6,-1.4],exit:[-18.5,-6],hair:'tail',bag:.2,follows:1},
@@ -133,19 +134,27 @@ export function crew({world,box,oval,mesh,shade,nav,obstacles,say,reward,collect
     }
     p.scale.setScalar(1.25)
     const bag=who.bag?sack(limbs[1].arm,make,who.bag):null
-    if(who.tongs)tongs(limbs[0].arm,make)
+    const grip=who.tongs?tongs(limbs[0].arm,make):null
     p.position.copy(at(who.home))
-    return {who,p,limbs,body,bag,load:0,path:[],goal:null,item:null,wait:0,stride:i,shade:shade(p.position.x,p.position.z,.56,.4),moved:false}
+    return {who,p,limbs,body,bag,grip,load:0,path:[],goal:null,item:null,wait:0,stride:i,shade:shade(p.position.x,p.position.z,.56,.4),moved:false}
   })
 
-  // The photo is a selfie: C, in the middle, holds the phone out in front and everybody leans in.
-  const taker=members[2],phone=new T.Group()
+  // The photo is a selfie: everybody squeezes in around the child in the ring, and D, the one with long arms, steps forward from the end of the row, crouches and holds the phone out in front and everybody leans in.
+  const taker=members[3],phone=new T.Group()
   phone.position.set(0,-.52,.03)
-  taker.limbs[1].arm.add(phone)
+  taker.limbs[0].arm.add(phone)
   box(phone,DARK,0,0,0,.2,.05,.36)
   box(phone,0x8fdcff,0,.03,0,.17,.01,.31)
   const flash=oval(phone,0xffffff,.05,.05,.12,.03,.03,.03)
   phone.visible=false
+  // Without the child, A and B move up and close the gap.
+  const POSE=[[-9.75,.7],[-8.88,.45],[-7.1,.4],[-5.95,1.7],[-6.25,.3]]
+  let joined=false,taken=false
+  // What the phone sees: everybody close together, a little from above, as at the end of an arm.
+  const camera=new T.PerspectiveCamera(60,1.5,.1,400)
+  camera.position.set(shore.x+lens[0],3.1,shore.z+lens[1])
+  camera.lookAt(shore.x-7.55,1.45,shore.z+.7)
+  const pose=i=>at([POSE[i][0]+(joined||i>1?0:.88),POSE[i][1]])
 
   // Trash for the students, apart from the five pieces in beach.mjs, so those keep their own count.
   const trash=members.filter(m=>m.who.lane).flatMap(owner=>Array.from({length:PIECES},(_,i)=>{
@@ -171,8 +180,10 @@ export function crew({world,box,oval,mesh,shade,nav,obstacles,say,reward,collect
   }
   const place=item=>new T.Vector3(shore.x+item.p.position.x,0,shore.z+item.p.position.z)
 
-  let state='gather',age=0,geared=false,count=0,reached=0,greeted=false,here=false
+  // stayed: the child still stands in the ring after the photo, and has to step out before the next clean starts.
+  let state='gather',age=0,geared=false,stayed=false,count=0,reached=0,greeted=false,here=false
   const waiting=()=>state==='gather'||state==='pick'&&!geared
+  const calling=()=>state==='call'&&geared
 
   function goTo(m,goal){
     if(m.goal?.distanceTo(goal)<.05&&(m.path.length||m.p.position.distanceTo(goal)<.5))return
@@ -209,16 +220,16 @@ export function crew({world,box,oval,mesh,shade,nav,obstacles,say,reward,collect
     if(nav.clear(p.x+x,p.z+z))p.set(p.x+x,0,p.z+z)
   }
   // Nobody walks through anybody: people closer than GAP slide past each other, and everyone makes room for the child.
-  function spread(pos){
+  function spread(pos,room){
     for(let n=0;n<3;n++)for(let i=0;i<members.length;i++){
       const a=members[i]
       for(let j=i+1;j<=members.length;j++){
         const b=members[j],other=b?b.p.position:pos
         let x=a.p.position.x-other.x,z=a.p.position.z-other.z
         const d=Math.hypot(x,z)
-        if(d>=GAP)continue
+        if(d>=room)continue
         if(d<.01){x=1;z=0}else{x/=d;z/=d}
-        const push=(GAP-d)*(b?.5:1)+.002,side=push*.35
+        const push=(room-d)*(b?.5:1)+.002,side=push*.35
         shove(a,x*push-z*side,z*push+x*side)
         if(b)shove(b,-x*push+z*side,-z*push-x*side)
       }
@@ -244,7 +255,10 @@ export function crew({world,box,oval,mesh,shade,nav,obstacles,say,reward,collect
       for(const item of trash)item.p.visible=false
       if(here)say('ペットボトル・カン・ふくろに わけよう')
     }
+    if(next==='call'&&geared)say('🤳 しゃしんを とるよ！ みどりの わに きてね')
     if(next==='photo'){
+      taken=false
+      stayed=true
       if(geared){
         earn(PAY.crew)
         collect('crew')
@@ -322,28 +336,31 @@ export function crew({world,box,oval,mesh,shade,nav,obstacles,say,reward,collect
       greeted=false
     }
     const near=pos.distanceTo(spot)
-    if(near<1.1&&waiting()&&canPick)takeTools()
+    if(near>2)stayed=false
+    if(near<1.1&&!stayed&&waiting()&&canPick)takeTools()
     else if(state==='gather'&&here&&near<4.5&&!greeted){
       greeted=true
       say('🌿 ビーチクリーンの しゅうごう ばしょだよ')
     }
-    if(LONG[state]&&age>=LONG[state])enter({pick:'sort',sort:'photo',photo:'leave',leave:'rest',rest:'gather'}[state])
+    if(state==='call')joined=geared
+    // The child who joined in is never left out of the photo; leaving the beach gives the tools back and ends the wait.
+    if(LONG[state]&&age>=LONG[state]&&!(calling()&&!(canPick&&near<.8)))enter({pick:'sort',sort:'call',call:'photo',photo:'leave',leave:'rest',rest:'gather'}[state])
 
     // Far away in the park nobody can see them, so they are not drawn.
     crowd.visible=state!=='rest'&&pos.z>shore.z-42
-    hoop.visible=waiting()
+    hoop.visible=waiting()||calling()
     const quiet=calm()?.3:1
     hoop.scale.setScalar(1+.06*quiet*Math.sin(t*3))
-    const posing=state==='photo',done=state==='sort'&&age>LONG.sort-5||posing
+    const posing=state==='photo',lined=state==='call'||posing,done=state==='sort'&&age>LONG.sort-5||lined
     sorted.forEach(s=>s.visible=done)
     phone.visible=posing
     flash.scale.setScalar(posing&&age>1.6&&age<1.85?(calm()?.05:.12):.03)
 
-    for(const m of members){
+    for(const [i,m] of members.entries()){
       if(state==='rest'){m.shade.visible=false;continue}
       if(state==='pick')work(m,dt,t)
       else{
-        goTo(m,at(state==='leave'?m.who.exit:m.who.home))
+        goTo(m,lined?pose(i):at(state==='leave'?m.who.exit:m.who.home))
         // Wave first, then walk away.
         if(state==='leave'&&age<1.5){m.path=[];m.goal=null}
         advance(m,dt,state==='sort'?2.8:2.1)
@@ -354,18 +371,19 @@ export function crew({world,box,oval,mesh,shade,nav,obstacles,say,reward,collect
         }
       }
     }
-    if(state!=='rest')spread(pos)
+    if(state!=='rest')spread(pos,lined?.8:GAP)
 
-    for(const m of members){
+    for(const [i,m] of members.entries()){
       if(state==='rest')continue
       m.stride+=m.moved?dt*9:0
       const swing=m.moved?.55*quiet*Math.sin(m.stride):0
-      const waving=posing||state==='leave'&&age<1.5||state==='gather'&&!m.moved&&m===members[0]&&here&&near<6
+      const waving=posing&&(i===0||i===4)||state==='leave'&&age<1.5||state==='gather'&&!m.moved&&m===members[0]&&here&&near<6
       m.body.position.y=m.moved?.06*quiet*Math.abs(Math.sin(m.stride)):.012*Math.sin(3*t+m.stride)
       for(const {s,leg,arm} of m.limbs){
         leg.rotation.x=s*swing
         arm.rotation.x=-s*swing*.6
         arm.rotation.z=0
+        arm.scale.y=1
         if(waving&&s===(m.who.tongs?1:-1)&&!(m.who.tongs&&m.bag&&!done)){
           arm.rotation.x=0
           arm.rotation.z=s*(2.5+.35*quiet*Math.sin(t*8+m.stride))
@@ -374,11 +392,11 @@ export function crew({world,box,oval,mesh,shade,nav,obstacles,say,reward,collect
       m.body.rotation.z=0
       if(posing&&!m.moved){
         // Heads together: the ones on the outside lean toward the middle.
-        m.body.rotation.z=(m.who.home[0]-taker.who.home[0])*.05
+        m.body.rotation.z=(POSE[i][0]-lens[0])*.05
         if(m===taker){
-          const {arm}=m.limbs[1]
-          arm.rotation.x=-1.75
-          arm.rotation.z=0
+          const {arm}=m.limbs[0]
+          arm.rotation.x=-2.3
+          arm.rotation.z=-.05
         }
       }
       if(m.wait>0){
@@ -386,6 +404,16 @@ export function crew({world,box,oval,mesh,shade,nav,obstacles,say,reward,collect
         m.limbs[0].arm.rotation.x=-.9*bend
         m.body.rotation.x=.3*bend
       }else m.body.rotation.x=0
+      if(posing&&!m.moved){
+        // Looking up at the phone; the one in front crouches so that nobody behind is hidden.
+        m.body.rotation.x=-.14
+        if(m===taker){
+          m.body.position.y=-.48
+          m.limbs[0].arm.scale.y=1.6
+          for(const {s,leg} of m.limbs)leg.rotation.x=s*1.25
+        }
+      }
+      if(m.grip)m.grip.visible=!lined
       if(m.bag){
         m.bag.visible=!done
         m.bag.scale.setScalar(1+Math.min(.5,m.load*.05))
@@ -416,15 +444,25 @@ export function crew({world,box,oval,mesh,shade,nav,obstacles,say,reward,collect
       }
     }
   }
-  return {update,picked,spot,
+  // Once per photo, a moment after everybody smiles: draw(camera) keeps the picture. The phone itself is not in it.
+  function develop(draw){
+    if(state!=='photo'||taken||age<2||!geared)return
+    taken=true
+    phone.visible=false
+    draw(camera)
+    phone.visible=true
+  }
+  return {update,picked,spot,develop,
     get state(){return state},
     get geared(){return geared},
     get count(){return count},
     // How far the child can pick from, and how far the arm with the tongs is stretched (0 to 1).
     get reach(){return geared?REACH:undefined},
     get stretch(){return Math.sin(Math.PI*reached/.45)},
-    // The line over the park while everybody is picking and sorting.
-    get board(){return here&&(state==='pick'||state==='sort')?'🌿 みんなで '+count+'こ':''},
+    // Where to look for the photo, while it is taken with the child in it.
+    get lens(){return state==='photo'&&geared?at(lens):null},
+    // The line over the park while everybody is picking and sorting, and while they wait for the child.
+    get board(){return here&&calling()?'🤳 みどりの わに きてね':here&&(state==='pick'||state==='sort')?'🌿 みんなで '+count+'こ':''},
     // For the tests: where everybody stands and what is still on the sand.
     get people(){return members.map(m=>m.p.position.clone())},
     get trash(){return trash.filter(o=>o.p.visible).map(place)}}

@@ -5,6 +5,7 @@ import {walk} from './walk.mjs'
 import {rewards} from './rewards.mjs'
 import {garden} from './garden.mjs'
 import {keyboard} from './keyboard.mjs'
+import {photo} from './photo.mjs'
 import {opponents,advance,place} from './race.mjs'
 import * as T from './three.mjs'
 const scene=new T.Group(),camera=new T.PerspectiveCamera(52,1,.08,160)
@@ -353,6 +354,7 @@ function resize(){
 }
 resize()
 addEventListener('resize',resize)
+const selfie=photo(renderer,resize)
 const initial=new URLSearchParams(location.search).get('stage')
 travel(stageNames.includes(initial)?initial:'walk')
 // Build every shader now so the first ball, heart or food stage does not freeze a frame.
@@ -387,6 +389,7 @@ renderer.setAnimationLoop(now=>{
     for(const rival of pups)rival(0,0,t,dt)
     if(stroll.hunt.paused)return
     const frame=stroll.draw(t,dt)
+    stroll.students.develop(eye=>selfie.take(world,eye))
     renderStage(frame.camera,frame.head,dt)
     return
   }

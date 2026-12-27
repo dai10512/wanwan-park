@@ -332,5 +332,18 @@ assert.equal(ring.style.transform,'','the ring goes back to its place')
 start=at();run(30)
 assert(at().distanceTo(start)<.01,'lifting the thumb stops')
 console.log('stick OK')
+// The selfie: the picture is drawn through the phone's camera, shown as a card, and put away by itself or by a tap.
+{
+  const {students}=m.stroll,develop=students.develop,card=select('#photo'),eye={updateMatrixWorld:noop}
+  const snap=()=>{students.develop=draw=>draw(eye);run(1);students.develop=develop}
+  assert(card.hidden!==false,'no photo before the selfie')
+  snap()
+  assert.equal(card.hidden,false,'the photo is shown')
+  assert.equal(select('#photoPaper').width,900)
+  assert(select('#photoDay').textContent)
+  card.onclick()
+  assert(card.hidden,'a tap closes the photo')
+  console.log('photo OK')
+}
 run(240)
 assert(m.safeToRefresh(),'apply updates after play has settled')
