@@ -11,7 +11,7 @@ export const LONG={pick:90,sort:15,photo:5,leave:10,rest:60}
 export const REACH=1.6
 const GAP=.9,PIECES=3
 // All places are on the beach's own axes (x along the water, z toward the sea).
-const ring=[-8,.9],station=[-8,-.6],tripod=[-8,3.4]
+const ring=[-8,.9],station=[-8,-.6],lens=[-8,1.4]
 // Each person: where they wait, where they go home, and who carries what. A bag carrier follows a partner with tongs.
 const PEOPLE=[
   {name:'A',home:[-10.6,-1.4],exit:[-18.5,-6],hair:'tail',bag:.2,follows:1},
@@ -78,7 +78,7 @@ export function crew({world,box,oval,mesh,shade,nav,obstacles,say,reward,collect
   hoop.rotation.x=-Math.PI/2
   const spot=at(ring)
 
-  // The bags, sorted beside the boxes, and the camera for the photo.
+  // The bags, sorted beside the boxes, for everybody to see.
   const sorted=[0,1,2].map(kind=>{
     const s=new T.Group()
     s.position.set(station[0]+[-1.5,1.25,2][kind],0,station[1]+.1)
@@ -89,18 +89,6 @@ export function crew({world,box,oval,mesh,shade,nav,obstacles,say,reward,collect
     s.visible=false
     return s
   })
-  const camera=new T.Group()
-  camera.position.set(tripod[0],0,tripod[1])
-  g.add(camera)
-  for(let i=0;i<3;i++){
-    const a=i*Math.PI*2/3,leg=box(camera,DARK,.16*Math.sin(a),.55,.16*Math.cos(a),.05,1.15,.05)
-    leg.rotation.set(-.28*Math.cos(a),0,.28*Math.sin(a))
-  }
-  box(camera,DARK,0,1.24,0,.42,.28,.2)
-  oval(camera,METAL,0,1.24,-.13,.1,.1,.08)
-  const flash=oval(camera,0xffffff,0,1.5,-.05,.1,.1,.1)
-  camera.visible=false
-
   // The students: the same round parts as the child, a little taller, all in green.
   const crowd=new T.Group()
   world.add(crowd)
@@ -150,6 +138,15 @@ export function crew({world,box,oval,mesh,shade,nav,obstacles,say,reward,collect
     return {who,p,limbs,body,bag,load:0,path:[],goal:null,item:null,wait:0,stride:i,shade:shade(p.position.x,p.position.z,.56,.4),moved:false}
   })
 
+  // The photo is a selfie: C, in the middle, holds the phone out in front and everybody leans in.
+  const taker=members[2],phone=new T.Group()
+  phone.position.set(0,-.52,.03)
+  taker.limbs[1].arm.add(phone)
+  box(phone,DARK,0,0,0,.2,.05,.36)
+  box(phone,0x8fdcff,0,.03,0,.17,.01,.31)
+  const flash=oval(phone,0xffffff,.05,.05,.12,.03,.03,.03)
+  phone.visible=false
+
   // Trash for the students, apart from the five pieces in beach.mjs, so those keep their own count.
   const trash=members.filter(m=>m.who.lane).flatMap(owner=>Array.from({length:PIECES},(_,i)=>{
     const p=litter(g,i%3,{oval,mesh})
@@ -160,6 +157,8 @@ export function crew({world,box,oval,mesh,shade,nav,obstacles,say,reward,collect
     const [from,to]=item.owner.who.lane
     for(let i=0;i<12;i++){
       const x=from+Math.random()*(to-from),z=.7+Math.random()*3.3
+      // Nothing lands right by the ring, or it is picked up in the moment the child takes the tools.
+      if(Math.hypot(x-ring[0],z-ring[1])<REACH+1.2)continue
       if(trash.some(o=>o!==item&&o.p.visible&&Math.hypot(o.p.position.x-x,o.p.position.z-z)<1.3))continue
       if(!nav.clear(shore.x+x,shore.z+z))continue
       item.p.position.set(x,0,z)
@@ -251,7 +250,7 @@ export function crew({world,box,oval,mesh,shade,nav,obstacles,say,reward,collect
         collect('crew')
         reward.finish()
       }
-      if(here)say('📷 うみが ぴかぴか！'+(geared?'　🦴+'+PAY.crew:''))
+      if(here)say('🤳 うみが ぴかぴか！'+(geared?'　🦴+'+PAY.crew:''))
     }
     if(next==='leave'){
       geared=false
@@ -337,8 +336,8 @@ export function crew({world,box,oval,mesh,shade,nav,obstacles,say,reward,collect
     hoop.scale.setScalar(1+.06*quiet*Math.sin(t*3))
     const posing=state==='photo',done=state==='sort'&&age>LONG.sort-5||posing
     sorted.forEach(s=>s.visible=done)
-    camera.visible=posing
-    flash.scale.setScalar(posing&&age>1.6&&age<1.85?(calm()?.2:.5):.1)
+    phone.visible=posing
+    flash.scale.setScalar(posing&&age>1.6&&age<1.85?(calm()?.05:.12):.03)
 
     for(const m of members){
       if(state==='rest'){m.shade.visible=false;continue}
@@ -349,7 +348,7 @@ export function crew({world,box,oval,mesh,shade,nav,obstacles,say,reward,collect
         if(state==='leave'&&age<1.5){m.path=[];m.goal=null}
         advance(m,dt,state==='sort'?2.8:2.1)
         if(!m.moved){
-          if(posing)face(m,shore.x+tripod[0],shore.z+tripod[1],dt)
+          if(posing)face(m,shore.x+lens[0],shore.z+lens[1],dt)
           else if(here)face(m,pos.x,pos.z,dt)
           else face(m,m.p.position.x,shore.z+8,dt)
         }
@@ -370,6 +369,16 @@ export function crew({world,box,oval,mesh,shade,nav,obstacles,say,reward,collect
         if(waving&&s===(m.who.tongs?1:-1)&&!(m.who.tongs&&m.bag&&!done)){
           arm.rotation.x=0
           arm.rotation.z=s*(2.5+.35*quiet*Math.sin(t*8+m.stride))
+        }
+      }
+      m.body.rotation.z=0
+      if(posing&&!m.moved){
+        // Heads together: the ones on the outside lean toward the middle.
+        m.body.rotation.z=(m.who.home[0]-taker.who.home[0])*.05
+        if(m===taker){
+          const {arm}=m.limbs[1]
+          arm.rotation.x=-1.75
+          arm.rotation.z=0
         }
       }
       if(m.wait>0){
