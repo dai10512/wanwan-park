@@ -33,6 +33,7 @@ jobs:
           node tests/crew.mjs
           node tests/printer.mjs
           node tests/menu.mjs
+          node tests/turn.mjs
       - name: Packaging tests
         run: python3 -m unittest tests/deploy.py
 

@@ -14,13 +14,13 @@ from zipfile import ZIP_DEFLATED, ZipFile
 ROOT = Path(__file__).resolve().parents[1]
 PUBLIC = ROOT / "public"
 # Served at the root under their own names; everything else is versioned.
-ROOT_FILES = ("index.html", "version.txt", "THREE-LICENSE.txt", "favicon.svg", "apple-touch-icon.png")
+ROOT_FILES = ("index.html", "version.txt", "THREE-LICENSE.txt", "favicon.svg", "apple-touch-icon.png", "app.webmanifest")
 # The references in index.html that move into the versioned folder.
 ENTRY_REFS = ("./park.css", "./pool.mjs", "./menu.mjs", "./live.mjs")
 
 
 def site_files(public):
-    # This game serves JS modules plus six named static resources.
+    # This game serves JS modules plus seven named static resources.
     resources = [*ROOT_FILES, "park.css"]
     files = {public / name for name in resources}
     files.update(path for path in public.glob("*.mjs") if not path.name.startswith("."))

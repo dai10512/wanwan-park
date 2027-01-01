@@ -260,3 +260,50 @@ footer:has(#prompt button:not([hidden])) #keyboard b{pointer-events:none}
  #keyboard .letter{max-width:10%;font-size:clamp(18px,5.4cqw,26px);border-width:2px;border-radius:9px}
  #keyboard .letter small{display:none}
 }
+
+/* ===== Phones are played sideways =====
+   Upright, the browser's buttons sit where the thumbs go, so the park asks to be turned (turn.mjs has the same query). */
+#turn{display:none}
+@media(pointer:coarse) and (orientation:portrait) and (max-width:600px){
+ body:not(.load-failed) #turn{position:fixed;z-index:10;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:24px max(20px,env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left));background:#9ee6ff;color:#133e67;text-align:center;font-family:"Hiragino Maru Gothic ProN","Yu Gothic",system-ui,sans-serif}
+ #turn strong{font-size:clamp(22px,7vw,30px)}
+ #turn small{max-width:24em;font-size:13px;font-weight:600;line-height:1.7;text-align:left}
+ #turnPhone{display:grid;place-items:center;width:84px;height:150px;border:7px solid #133e67;border-radius:18px;background:#fffbeb;font-size:44px;animation:turnPhone 2.6s ease-in-out infinite}
+ #turnButton{width:auto;height:62px;padding:0 26px;font-size:20px;letter-spacing:0}
+ #turnButton[hidden]{display:none}
+ /* An open panel lies above everything else; it comes back when the phone is turned. */
+ dialog[open]{visibility:hidden}
+ dialog[open]::backdrop{display:none}
+}
+@keyframes turnPhone{0%,20%{transform:none}55%,85%{transform:rotate(-90deg)}100%{transform:none}}
+@media(prefers-reduced-motion:reduce){#turnPhone{animation:none;transform:rotate(-90deg)}}
+
+/* A phone held sideways is wide but very low: panels use the width, and とじる never scrolls away. */
+@media(any-pointer:coarse) and (orientation:landscape) and (max-height:500px){
+ /* The race timer is one thin line between もどる and the bones. */
+ header{top:var(--edge-t);left:calc(var(--edge-l) + 196px);right:calc(var(--edge-r) + 88px);width:auto;max-width:440px;margin:0 auto;transform:none;padding:5px 14px 3px;border-radius:20px}
+ header section{font-size:15px}
+ header aside{margin:8px 6px 6px}
+ body:not(.walking) #news{top:calc(var(--edge-t) + 56px)}
+ #menu,#closet,#toybox,#album{width:min(calc(100vw - 2*max(var(--edge-l),var(--edge-r))),660px);max-height:calc(100vh - 12px);max-height:calc(100dvh - 12px);padding:10px 16px}
+ #menu h2,#toybox h2,#closet h2,#album h2{font-size:18px;margin:0}
+ #menu h3{margin:4px 0}
+ #modes a,#panel button{min-height:62px;padding:4px}
+ #modes a::before,#panel button::before{font-size:24px}
+ #closeMenu{margin-top:8px;height:40px}
+ #closet[open]{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);grid-template-rows:auto auto auto 1fr auto;gap:4px 14px;align-items:start}
+ #closet h2{grid-area:1/1}
+ #closetBones{grid-area:2/1;margin:0}
+ #closetView{grid-area:3/1/5/2;height:150px}
+ #closeCloset{grid-area:5/1;justify-self:center}
+ #slots{grid-area:1/2/3/3}
+ #clothes{grid-area:3/2;margin:0}
+ #clothes button{padding-inline:8px;font-size:13px;white-space:nowrap}
+ #closetMessage{grid-area:4/2/6/3;margin:0}
+ #toyScrap{margin:2px 0 6px}
+ #toyList{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #stickers{grid-template-columns:repeat(5,minmax(0,1fr));margin:8px 0}
+ #stickers li{min-height:84px;font-size:12px}
+ #prize{margin:4px 0}
+ #closeToys,#closeBook{position:sticky;bottom:0;z-index:1}
+}

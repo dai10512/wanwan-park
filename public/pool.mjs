@@ -8,6 +8,7 @@ import {keyboard} from './keyboard.mjs'
 import {photo} from './photo.mjs'
 import {opponents,advance,place} from './race.mjs'
 import * as T from './three.mjs'
+import {UPRIGHT} from './turn.mjs'
 const scene=new T.Group(),camera=new T.PerspectiveCamera(52,1,.08,160)
 scene.position.set(0,.65,-15.1)
 scene.scale.set(.8,.65,.68)
@@ -373,12 +374,16 @@ if(globalThis.ResizeObserver)new ResizeObserver(()=>footerHeight=footer.offsetHe
 let last=performance.now()
 document.addEventListener('visibilitychange',()=>last=performance.now())
 let offset=0
+// A phone held upright shows 「よこに してね」 over the park (turn.mjs), so the game waits underneath.
+const upright=matchMedia(UPRIGHT)
+// Held sideways, a phone is so low that lifting the view by half the buttons would push the dog off the top.
+const lift=()=>innerHeight<=500&&innerWidth>innerHeight?Math.min(footerHeight*.5,innerHeight*.08):footerHeight*.5
 function renderStage(goal,head,dt){
   const blend=initialized?1-Math.exp(-Math.min(dt,.08)*6):1
   initialized=true
   camera.position.lerp(goal.position,blend)
   camera.quaternion.slerp(goal.quaternion,blend)
-  offset+=((footerHeight*.5)-offset)*blend
+  offset+=(lift()-offset)*blend
   const pixels=Math.round(offset)
   const current=camera.view
   if(!current||current.fullWidth!==innerWidth||current.fullHeight!==innerHeight||current.offsetY!==pixels){
@@ -391,6 +396,7 @@ renderer.setAnimationLoop(now=>{
   // A long pause (busy tab, sleep) should not teleport dogs or skip the race.
   const dt=Math.min(.1,Math.max(0,(now-last)/1000)),t=now/1000
   last=now
+  if(upright.matches)return
   uniforms.clock.value=t
   if(wardrobe.open){wardrobe.draw(t,dt);return}
   if(walking){

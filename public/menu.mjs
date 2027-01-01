@@ -52,3 +52,5 @@ export function setupMenu(doc=document,target=globalThis){
 if(globalThis.document?.querySelector?.('#menu'))setupMenu()
 // The round button that gathers the walk's buttons on a touch screen (dial.mjs).
 if(globalThis.document?.querySelector?.('#dial'))import('./dial.mjs').catch(console.warn)
+// The button that turns an Android phone sideways (turn.mjs).
+if(globalThis.document?.querySelector?.('#turnButton'))import('./turn.mjs').catch(console.warn)

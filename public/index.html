@@ -5,6 +5,11 @@
 <title>わんわんパーク</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<!-- Opened from the Home Screen, the park runs without the browser's buttons. -->
+<link rel="manifest" href="app.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="わんわんパーク">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>
 *{box-sizing:border-box}
 body{margin:0;overflow:hidden;background:#9ee6ff;color:#133e67;font:900 18px system-ui,sans-serif;user-select:none}
@@ -98,6 +103,12 @@ article .hit{background:#00865e;box-shadow:0 0 0 .2cqw white}
 <div id="news"><strong id="crew" hidden></strong><address id="notice" role="status" hidden></address><b id="countdown" role="status" hidden></b></div>
 <button id="talk" tabindex="-1" hidden><span><strong>まとめやくの おねえさん</strong><em id="talkText" role="status"></em><small><span id="talkTurn"></span><span><kbd>スペース</kbd>つぎへ ▶</span></small></span></button>
 <button id="photo" aria-label="しゃしんを とじる" hidden><canvas id="photoPaper"></canvas><span>🌿 ビーチクリーン　<small id="photoDay"></small></span></button>
+<div id="turn" role="status">
+  <div id="turnPhone" aria-hidden="true">🐶</div>
+  <strong>スマホを よこに してね</strong>
+  <button id="turnButton" hidden>おして よこにする</button>
+  <small>おうちのかたへ：横にしても画面が回らないときは、スマホの「画面の向きのロック」をオフにしてください。<br>共有メニューの「ホーム画面に追加」から開くと、ブラウザのボタンが出ません（ほねと ずかんは、はじめからになることがあります）。</small>
+</div>
 <section id="startupError" role="alert" hidden>
   <h1>パークを ひらけなかったよ</h1>
   <p>つうしんや ブラウザの 3Dせっていを おうちのひとと たしかめてね。</p>
